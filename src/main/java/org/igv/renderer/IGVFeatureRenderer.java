@@ -96,6 +96,7 @@ public class IGVFeatureRenderer extends FeatureRenderer {
             Font font = FontManager.getFont(track.getFontSize());
             Graphics2D fontGraphics = (Graphics2D) context.getGraphic2DForColor(fontColor).create();
             fontGraphics.setFont(font);
+            int fontHeight = (int) Math.ceil(font.getLineMetrics("A", fontGraphics.getFontRenderContext()).getHeight());
 
             // Track coordinates
             double trackRectangleX = trackRectangle.getX();
@@ -231,10 +232,6 @@ public class IGVFeatureRenderer extends FeatureRenderer {
                         if (name.length() >= MAX_NAME_LENGTH) {
                             name = name.substring(0, MAX_NAME_LENGTH - 3) + " ...";
                         }
-
-                        LineMetrics lineMetrics = font.getLineMetrics(name, g2D.getFontRenderContext());
-                        int fontHeight = (int) Math.ceil(lineMetrics.getHeight());
-
 
                         // Draw feature name.  Center it over the feature extent,
                         // or if the feature extends beyond the track bounds over
