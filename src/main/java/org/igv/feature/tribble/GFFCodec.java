@@ -177,14 +177,21 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
             return null;
         }
 
-        String[] tokens = Globals.tabPattern.split(line, -1);
-        int nTokens = tokens.length;
-
-        // GFF3 files have 9 tokens,
-        // TODO -- the attribute column is optional for GFF 2 and earlier (8 tokens required)
-        if (nTokens < 9) {
-            return null;
+        String[] tokens = new String[9];
+        int fieldStart = 0;
+        int fieldCount = 0;
+        int lineLen = line.length();
+        while (fieldCount < 8) {
+            int tab = line.indexOf('\t', fieldStart);
+            if (tab < 0) {
+                return null;
+            }
+            tokens[fieldCount++] = line.substring(fieldStart, tab);
+            fieldStart = tab + 1;
         }
+        int lastTab = line.indexOf('\t', fieldStart);
+        tokens[8] = lastTab >= 0 ? line.substring(fieldStart, lastTab) : line.substring(fieldStart, lineLen);
+        int nTokens = 9;
 
         String chrToken = tokens[0].trim();
         String featureType = tokens[2].trim();
