@@ -230,7 +230,7 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
 
         String attributeString = tokens[8];
 
-        Map<String, String> attributes = new LinkedHashMap<>();
+        Map<String, String> attributes = new LinkedHashMap<>(8);
 
         helper.parseAttributes(attributeString, attributes);
 
