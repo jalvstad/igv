@@ -416,7 +416,12 @@ public class SparseAlignmentCounts extends BaseAlignmentCounts {
     }
 
     private int getIndex(int pos) {
-        return indexMap.computeIfAbsent(pos, k -> indexMap.size());
+        Integer idx = indexMap.get(pos);
+        if (idx == null) {
+            idx = indexMap.size();
+            indexMap.put(pos, idx);
+        }
+        return idx;
     }
 
 
