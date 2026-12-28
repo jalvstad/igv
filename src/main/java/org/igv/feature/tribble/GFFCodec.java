@@ -187,24 +187,26 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
             return null;
         }
 
-        String[] tokens = new String[9];
-        int fieldStart = 0;
-        int fieldCount = 0;
-        int lineLen = line.length();
-        while (fieldCount < 8) {
-            int tab = line.indexOf('\t', fieldStart);
-            if (tab < 0) {
-                return null;
-            }
-            tokens[fieldCount++] = line.substring(fieldStart, tab);
-            fieldStart = tab + 1;
-        }
-        int lastTab = line.indexOf('\t', fieldStart);
-        tokens[8] = lastTab >= 0 ? line.substring(fieldStart, lastTab) : line.substring(fieldStart, lineLen);
-        int nTokens = 9;
+        int t0 = line.indexOf('\t');
+        if (t0 < 0) return null;
+        int t1 = line.indexOf('\t', t0 + 1);
+        if (t1 < 0) return null;
+        int t2 = line.indexOf('\t', t1 + 1);
+        if (t2 < 0) return null;
+        int t3 = line.indexOf('\t', t2 + 1);
+        if (t3 < 0) return null;
+        int t4 = line.indexOf('\t', t3 + 1);
+        if (t4 < 0) return null;
+        int t5 = line.indexOf('\t', t4 + 1);
+        if (t5 < 0) return null;
+        int t6 = line.indexOf('\t', t5 + 1);
+        if (t6 < 0) return null;
+        int t7 = line.indexOf('\t', t6 + 1);
+        if (t7 < 0) return null;
+        int lastTab = line.indexOf('\t', t7 + 1);
 
-        String chrToken = tokens[0].trim();
-        String featureType = tokens[2].trim();
+        String chrToken = line.substring(0, t0).trim();
+        String featureType = line.substring(t1 + 1, t2).trim();
 
         if (ignoredTypes.contains(featureType)) {
             return null;
@@ -218,17 +220,17 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
         int end;
         int col = 3;
         try {
-            start = parseCoord(tokens[col]) - 1;
+            start = parseCoord(line.substring(t2 + 1, t3)) - 1;
             if (start < 0) throw new ParserException("Start index must be 1 or larger; GFF is 1-based", -1, line);
             col++;
-            end = parseCoord(tokens[col]);
+            end = parseCoord(line.substring(t3 + 1, t4));
         } catch (NumberFormatException ne) {
             String msg = String.format("Column %d must contain a numeric value. %s", col + 1, ne.getMessage());
             throw new ParserException(msg, -1, line);
         }
-        Strand strand = convertStrand(tokens[6]);
+        Strand strand = convertStrand(line.substring(t5 + 1, t6));
 
-        String attributeString = tokens[8];
+        String attributeString = lastTab >= 0 ? line.substring(t7 + 1, lastTab) : line.substring(t7 + 1);
 
         Map<String, String> attributes = new LinkedHashMap<>();
 
@@ -253,7 +255,7 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
 
         // Column 8 is phase for gff3 and gtf.  Column is ambiguous for the deprecated GFF2 format,
         // so translation is not supported.
-        String phaseString = tokens[7].trim();
+        String phaseString = line.substring(t6 + 1, t7).trim();
         if (!phaseString.equals(".") && version != Version.GFF2) {
             int phaseOrFrame = Integer.parseInt(phaseString);
             int frame = (3 - phaseOrFrame) % 3;
