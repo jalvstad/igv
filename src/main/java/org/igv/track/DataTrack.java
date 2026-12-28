@@ -349,12 +349,26 @@ public abstract class DataTrack extends AbstractTrack implements ScalableTrack {
         double regionScore = 0;
         int intervalSum = 0;
         Collection<LocusScore> scores = getSummaryScores(chr, start, end, zoom).getFeatures();
-        for (LocusScore score : scores) {
-            if ((score.getEnd() >= start) && (score.getStart() <= end)) {
-                int interval = 1; //Math.min(end, score.getEnd()) - Math.max(start, score.getStart());
-                float value = score.getScore();
-                regionScore += value * interval;
-                intervalSum += interval;
+        if (scores instanceof List) {
+            List<LocusScore> list = (List<LocusScore>) scores;
+            int startIdx = Math.max(0, FeatureUtils.getIndexBefore(start, list));
+            int size = list.size();
+            for (int i = startIdx; i < size; i++) {
+                LocusScore score = list.get(i);
+                if (score.getStart() > end) {
+                    break;
+                }
+                if (score.getEnd() >= start) {
+                    regionScore += score.getScore();
+                    intervalSum++;
+                }
+            }
+        } else {
+            for (LocusScore score : scores) {
+                if ((score.getEnd() >= start) && (score.getStart() <= end)) {
+                    regionScore += score.getScore();
+                    intervalSum++;
+                }
             }
         }
         if (intervalSum > 0) {
