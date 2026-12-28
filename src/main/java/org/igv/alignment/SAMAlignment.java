@@ -494,16 +494,28 @@ public class SAMAlignment implements Alignment {
     public void createAlignmentBlocks() {
 
         gaps = null;
-        String cigarString = record.getCigarString();
+        htsjdk.samtools.Cigar cigar = record.getCigar();
         byte[] readBases = record.getReadBases();
         byte[] readBaseQualities = record.getBaseQualities();
 
-        if (cigarString.equals("*")) {
+        if (cigar == null || cigar.isEmpty()) {
             alignmentBlocks = new AlignmentBlockImpl[1];
             alignmentBlocks[0] = new AlignmentBlockImpl(getStart(), readBases, readBaseQualities, 0, readBases.length, '*');
         } else {
-            // Create list of cigar operators
-            java.util.List<CigarOperator> operators = buildOperators(cigarString);
+            // Create list of cigar operators directly from binary CIGAR elements
+            java.util.List<htsjdk.samtools.CigarElement> elements = cigar.getCigarElements();
+            java.util.List<CigarOperator> operators = new ArrayList<>(elements.size());
+            CigarOperator prevCigarOp = null;
+            for (htsjdk.samtools.CigarElement el : elements) {
+                char op = (char) htsjdk.samtools.CigarOperator.enumToCharacter(el.getOperator());
+                int nBases = el.getLength();
+                if (prevCigarOp != null && prevCigarOp.operator == op) {
+                    prevCigarOp.nBases += nBases;
+                } else {
+                    prevCigarOp = new CigarOperator(nBases, op);
+                    operators.add(prevCigarOp);
+                }
+            }
 
             boolean showSoftClipped = PreferencesManager.getPreferences().getAsBoolean(Constants.SAM_SHOW_SOFT_CLIPPED);
 
