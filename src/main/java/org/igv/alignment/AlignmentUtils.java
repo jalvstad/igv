@@ -168,30 +168,27 @@ public class AlignmentUtils {
         return new ByteSubarray(out, 0, out.length, bases.fillByte);
     }
 
+    private static final byte[] COMPLEMENT = new byte[256];
+
+    static {
+        for (int i = 0; i < 256; i++) {
+            COMPLEMENT[i] = (byte) i;
+        }
+        COMPLEMENT[a] = t;
+        COMPLEMENT[c] = g;
+        COMPLEMENT[g] = c;
+        COMPLEMENT[t] = a;
+        COMPLEMENT[A] = T;
+        COMPLEMENT[C] = G;
+        COMPLEMENT[G] = C;
+        COMPLEMENT[T] = A;
+    }
+
     /**
      * Returns the complement of a single byte.
      */
     public static final byte complement(final byte b) {
-        switch (b) {
-            case a:
-                return t;
-            case c:
-                return g;
-            case g:
-                return c;
-            case t:
-                return a;
-            case A:
-                return T;
-            case C:
-                return G;
-            case G:
-                return C;
-            case T:
-                return A;
-            default:
-                return b;
-        }
+        return COMPLEMENT[b & 0xFF];
     }
 
     /**
