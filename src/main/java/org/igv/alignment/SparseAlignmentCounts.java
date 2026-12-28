@@ -109,13 +109,14 @@ public class SparseAlignmentCounts extends BaseAlignmentCounts {
     }
 
     public int getTotalCount(int pos) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
+            int idx = idxObj;
             return getCountFromList(posTotal, idx) + getCountFromList(negTotal, idx);
 
         }
@@ -123,52 +124,53 @@ public class SparseAlignmentCounts extends BaseAlignmentCounts {
 
     @Override
     public int getTotalPositiveCount(int pos) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
-            return getCountFromList(posTotal, idx);
+            return getCountFromList(posTotal, idxObj);
         }
     }
 
     @Override
     public int getTotalNegativeCount(int pos) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
-            return getCountFromList(negTotal, idx);
+            return getCountFromList(negTotal, idxObj);
 
         }
     }
 
     public int getTotalQuality(int pos) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
-            return getCountFromList(totalQ, idx);
+            return getCountFromList(totalQ, idxObj);
 
         }
     }
 
     public int getCount(int pos, byte b) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
+            int idx = idxObj;
             switch (b) {
                 case 'a':
                 case 'A':
@@ -196,13 +198,14 @@ public class SparseAlignmentCounts extends BaseAlignmentCounts {
     }
 
     public int getNegCount(int pos, byte b) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
+            int idx = idxObj;
             switch (b) {
                 case 'a':
                 case 'A':
@@ -226,13 +229,14 @@ public class SparseAlignmentCounts extends BaseAlignmentCounts {
     }
 
     public int getPosCount(int pos, byte b) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
+            int idx = idxObj;
             switch (b) {
                 case 'a':
                 case 'A':
@@ -256,38 +260,39 @@ public class SparseAlignmentCounts extends BaseAlignmentCounts {
     }
 
     public int getDelCount(int pos) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
-            return getCountFromList(del, idx);
+            return getCountFromList(del, idxObj);
         }
     }
 
 
     public int getInsCount(int pos) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
-            return getCountFromList(ins, idx);
+            return getCountFromList(ins, idxObj);
         }
     }
 
     public int getQuality(int pos, byte b) {
-        if (!indexMap.containsKey(pos)) {
+        Integer idxObj = indexMap.get(pos);
+        if (idxObj == null) {
             if (log.isDebugEnabled()) {
                 log.debug("Position out of range: " + pos + " (valid range - " + start + "-" + end);
             }
             return 0;
         } else {
-            int idx = getIndex(pos);
+            int idx = idxObj;
             switch (b) {
                 case 'a':
                 case 'A':
