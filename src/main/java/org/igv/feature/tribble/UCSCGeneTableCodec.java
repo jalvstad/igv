@@ -247,6 +247,7 @@ public class UCSCGeneTableCodec extends UCSCCodec<IGVFeature> {
             int nStarts = parseCommaInts(tokens[startsBufferColumn], starts);
             int nEnds = parseCommaInts(tokens[endsBufferColumn], ends);
             if (nStarts == exonCount && nEnds == exonCount) {
+                gene.initExons(exonCount);
                 int exonNumber = (strand == Strand.NEGATIVE ? exonCount : 1);
                 for (int i = 0; i < exonCount; i++) {
                     Exon exon = new Exon(chr, starts[i], ends[i], strand);
