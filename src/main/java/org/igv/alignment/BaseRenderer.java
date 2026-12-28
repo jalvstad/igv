@@ -35,6 +35,14 @@ public class BaseRenderer {
      * @param bisulfiteMode
      * @param bisstatus
      */
+    private static final char[][] CHAR_ARRAYS = new char[128][];
+
+    static {
+        for (int i = 0; i < 128; i++) {
+            CHAR_ARRAYS[i] = new char[]{(char) i};
+        }
+    }
+
     static void drawBase(Graphics2D g, Color color, char c, int pX, int pY, int dX, int dY, boolean bisulfiteMode,
                          BisulfiteBaseInfo.DisplayStatus bisstatus) {
 
@@ -43,7 +51,8 @@ public class BaseRenderer {
             Font f = FontManager.getFont(Font.BOLD, fontSize);
             g.setFont(f);
             g.setColor(color);
-            GraphicUtils.drawCenteredText(new char[]{c}, pX, pY, dX, dY, g);
+            char[] chars = c < 128 ? CHAR_ARRAYS[c] : new char[]{c};
+            GraphicUtils.drawCenteredText(chars, pX, pY, dX, dY, g);
         } else {
 
             // If bisulfite mode, we expand the rectangle to make it more visible
