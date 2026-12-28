@@ -176,10 +176,11 @@ public class CytobandRenderer {
                 if(cytoband.getStart() > end) break;
                 int s = (int) (sc * (cytoband.getStart() - start));
                 int e = (int) (sc * (cytoband.getEnd() - start));
-                int stringWidth = (int) fm.getStringBounds(cytoband.getName(), g).getWidth();
+                String name = cytoband.getName();
+                int stringWidth = fm.stringWidth(name);
                 int x = (int) (s + (e - s - stringWidth) / 2);
                 if (x > (prevEnd + minSpacing)) {
-                    g.drawString(cytoband.getName(), x, adjustedY);
+                    g.drawString(name, x, adjustedY);
                     prevEnd = x + stringWidth;
                 }
             }
