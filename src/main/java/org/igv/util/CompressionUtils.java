@@ -22,9 +22,6 @@ public class CompressionUtils {
     private Inflater decompressor;
 
     public CompressionUtils() {
-        decompressor = new Inflater();
-        deflater = new Deflater();
-        deflater.setLevel(Deflater.DEFAULT_COMPRESSION);
     }
 
     public byte[] decompress(byte[] data) {
@@ -47,12 +44,17 @@ public class CompressionUtils {
         // Decompress the data
         byte[] outbuf = new byte[uncompressedChunkSize];
 
-        decompressor.reset();
+        if (decompressor == null) {
+            decompressor = new Inflater();
+        } else {
+            decompressor.reset();
+        }
         decompressor.setInput(data);
         while (rem > 0) {
 
             // If we are finished with the current chunk start a new one
             if (decompressor.finished()) {
+                decompressor.end();
                 decompressor = new Inflater();
                 int offset = data.length - rem;
                 decompressor.setInput(data, offset, rem);
@@ -82,7 +84,12 @@ public class CompressionUtils {
     public synchronized byte[] compress(byte[] data) {
 
         // Give the compressor the data to compress
-        deflater.reset();
+        if (deflater == null) {
+            deflater = new Deflater();
+            deflater.setLevel(Deflater.DEFAULT_COMPRESSION);
+        } else {
+            deflater.reset();
+        }
         deflater.setInput(data);
         deflater.finish();
 
