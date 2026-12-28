@@ -543,6 +543,9 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
         public String[] getParentIds(Map<String, String> attributes, String ignored) {
             String parentIdString = attributes.get("Parent");
             if (parentIdString != null) {
+                if (parentIdString.indexOf(',') < 0) {
+                    return new String[]{parentIdString};
+                }
                 return parentIdString.split(",");
             } else {
                 return null;
