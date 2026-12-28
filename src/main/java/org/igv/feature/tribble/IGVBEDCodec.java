@@ -334,6 +334,7 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
             return;
         }
 
+        gene.initExons(exonCount);
         int exonNumber = (strand == Strand.NEGATIVE ? exonCount : 1);
         for (int i = 0; i < exonCount; i++) {
             int exonStart = start + exonStarts[i];

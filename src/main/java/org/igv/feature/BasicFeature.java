@@ -199,6 +199,12 @@ public class BasicFeature extends AbstractFeature {
         }
     }
 
+    public void initExons(int capacity) {
+        if (exons == null) {
+            exons = new ArrayList<>(capacity);
+        }
+    }
+
     public void addExon(Exon region) {
         if (exons == null) {
             exons = new ArrayList();
