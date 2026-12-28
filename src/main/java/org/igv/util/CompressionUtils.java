@@ -38,11 +38,9 @@ public class CompressionUtils {
         // mpd: new code
         int rem = data.length;
 
-        // Create an expandable byte array to hold the decompressed data
-        ByteArrayOutputStream bos = new ByteArrayOutputStream(uncompressedChunkSize);
-
         // Decompress the data
-        byte[] outbuf = new byte[uncompressedChunkSize];
+        byte[] outbuf = new byte[Math.max(1, uncompressedChunkSize)];
+        ByteArrayOutputStream bos = null;
 
         if (decompressor == null) {
             decompressor = new Inflater();
@@ -63,6 +61,12 @@ public class CompressionUtils {
             try {
                 int count = decompressor.inflate(outbuf, 0, outbuf.length);
                 rem = decompressor.getRemaining();
+                if (bos == null && rem == 0 && decompressor.finished()) {
+                    return count == outbuf.length ? outbuf : java.util.Arrays.copyOf(outbuf, count);
+                }
+                if (bos == null) {
+                    bos = new ByteArrayOutputStream(Math.max(1, uncompressedChunkSize) * 2);
+                }
                 bos.write(outbuf, 0, count);
 
             } catch (Exception e) {
@@ -70,14 +74,8 @@ public class CompressionUtils {
             }
         }
 
-        try {
-            bos.close();
-        } catch (IOException e) {
-            // Ignore -- no resources open
-        }
-
         // Return the decompressed data
-        return bos.toByteArray();
+        return bos == null ? new byte[0] : bos.toByteArray();
     }
 
 
