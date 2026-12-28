@@ -76,12 +76,18 @@ public class TDFFixedTile implements TDFTile {
         span = byteBuffer.getFloat();
 
         data = new float[nSamples][];
-        for (int sample = 0; sample < nSamples; sample++) {
-            float[] rowData = new float[nPositions];
-            for (int i = 0; i < nPositions; i++) {
-                rowData[i] = byteBuffer.getFloat();
+        if (nSamples > 0 && nPositions > 0) {
+            java.nio.FloatBuffer fb = byteBuffer.asFloatBuffer();
+            for (int sample = 0; sample < nSamples; sample++) {
+                float[] rowData = new float[nPositions];
+                fb.get(rowData);
+                data[sample] = rowData;
             }
-            data[sample] = rowData;
+            byteBuffer.position(byteBuffer.position() + ((nSamples * nPositions) << 2));
+        } else {
+            for (int sample = 0; sample < nSamples; sample++) {
+                data[sample] = new float[nPositions];
+            }
         }
 
     }
