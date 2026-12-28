@@ -47,29 +47,42 @@ public class Locus extends Range implements IGVNamedFeature {
 
     // Only accept full locus strings,  i.e. must contain : and -
     private void parseLocusString(String locusString) {
-        int colonIndex = locusString.indexOf(":");
-        int dashIndex = locusString.indexOf("-");
+        int colonIndex = locusString.indexOf(':');
         if (colonIndex > 0) {
             chr = locusString.substring(0, colonIndex);
-            String posString = locusString.substring(colonIndex).replace(":", "");
+            String posString = locusString.substring(colonIndex + 1);
+            if (posString.indexOf(':') >= 0) {
+                posString = posString.replace(":", "");
+            }
             setStartEnd(posString);
         }
     }
 
     private void setStartEnd(String posString) {
-        String[] posTokens = posString.split("-");
-        String startString = posTokens[0].replaceAll(",", "");
-        start = Math.max(0, Integer.parseInt(startString) - 1);
+        int dashIdx = posString.indexOf('-');
+        int startEnd = dashIdx < 0 ? posString.length() : dashIdx;
+        start = Math.max(0, parseIntWithoutCommas(posString, 0, startEnd) - 1);
         end = start + 1;
-        if (posTokens.length >= 2) {
-            try {
-                String endString = posTokens[1].replaceAll(",", "");
-                end = Integer.parseInt(endString);
-            } catch (NumberFormatException numberFormatException) {
-                // This can happen, indicates an invalid or incomplete locus string
-                // For now nothing to do here,
+        if (dashIdx >= 0) {
+            int nextDash = posString.indexOf('-', dashIdx + 1);
+            int endEnd = nextDash < 0 ? posString.length() : nextDash;
+            if (endEnd > dashIdx + 1) {
+                try {
+                    end = parseIntWithoutCommas(posString, dashIdx + 1, endEnd);
+                } catch (NumberFormatException numberFormatException) {
+                    // This can happen, indicates an invalid or incomplete locus string
+                    // For now nothing to do here,
+                }
             }
         }
+    }
+
+    private static int parseIntWithoutCommas(String s, int begin, int end) {
+        if (s.indexOf(',', begin) < 0 || s.indexOf(',', begin) >= end) {
+            return Integer.parseInt(s, begin, end, 10);
+        }
+        String sub = s.substring(begin, end).replace(",", "");
+        return Integer.parseInt(sub);
     }
 
     public String toString() {
