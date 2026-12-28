@@ -581,6 +581,7 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
             while (end > start && description.charAt(end - 1) <= ' ') end--;
 
             int pos = start;
+            boolean checkDecode = useUrlDecoding && needsUrlDecode(description);
             while (pos < end) {
                 int semi = description.indexOf(';', pos);
                 int pairEnd = (semi >= 0 && semi < end) ? semi : end;
@@ -604,7 +605,7 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
                     value = "";
                 }
 
-                if (useUrlDecoding) {
+                if (checkDecode) {
                     if (needsUrlDecode(key)) key = StringUtils.decodeURL(key);
                     if (needsUrlDecode(value)) value = StringUtils.decodeURL(value);
                 }
