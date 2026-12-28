@@ -38,8 +38,16 @@ public class FeatureDensityRenderer extends DataRenderer {
         double yScaleFactor = rect.getHeight() / maxValue;
 
         int pX = -1;
+        int rectX = (int) rect.getX();
+        int rectY = (int) rect.getY();
+        int rectMaxX = (int) rect.getMaxX();
+        int rectMaxY = (int) rect.getMaxY();
+        Color nanColor = Color.LIGHT_GRAY.brighter();
+        Color barColor = Color.CYAN.darker();
+        boolean drewLine = false;
 
         Graphics2D g = context.getGraphics();
+        Color lastColor = null;
 
         for (LocusScore score : scores) {
             pX = (int) ((score.getStart() - origin) / locScale);
@@ -52,24 +60,32 @@ public class FeatureDensityRenderer extends DataRenderer {
                 float dataY = (float) ((score.getScore() * 1000000) / locScale);
 
                 if (Float.isNaN(dataY)) {
-                    g.setColor(Color.LIGHT_GRAY.brighter());
-                    g.drawLine(pX, (int) rect.getY(), pX, (int) rect.getMaxY());
+                    if (lastColor != nanColor) {
+                        g.setColor(nanColor);
+                        lastColor = nanColor;
+                    }
+                    g.drawLine(pX, rectY, pX, rectMaxY);
 
                 } else {
-                    g.setColor(Color.CYAN.darker());
+                    if (lastColor != barColor) {
+                        g.setColor(barColor);
+                        lastColor = barColor;
+                    }
                     double scaledY = dataY * yScaleFactor;
                     int pY = (int) Math.max(rect.getY(), (rect.getMaxY() - scaledY));
-                    g.drawLine(pX, (int) rect.getMaxY(), pX, pY);
+                    g.drawLine(pX, rectMaxY, pX, pY);
                 }
                 if (pX > rect.getMaxX()) {
                     break;
                 }
-
-
-                // Draw a single dividing line along the bottom or the rect
-                g.setColor(UIConstants.getTrackPanelForeground());
-                g.drawLine((int) rect.getX(), (int) rect.getMaxY(), (int) rect.getMaxX(), (int) rect.getMaxY());
+                drewLine = true;
             }
+        }
+
+        if (drewLine) {
+            // Draw a single dividing line along the bottom of the rect
+            g.setColor(UIConstants.getTrackPanelForeground());
+            g.drawLine(rectX, rectMaxY, rectMaxX, rectMaxY);
         }
 
     }
