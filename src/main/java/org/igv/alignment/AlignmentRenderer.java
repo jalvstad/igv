@@ -660,13 +660,20 @@ public class AlignmentRenderer {
         // Get a graphics context for outlining alignment blocks.
         Graphics2D outlineGraphics = null;
         final HashMap<String, Color> selectedReadNames = this.track.getSelectedReadNames();
-        final String readName = alignment.getReadName();
         final boolean groupedBySelected = renderOptions.getGroupByOption() == AlignmentTrack.GroupOption.SELECTED;
-        if (selectedReadNames.containsKey(readName)) {
+        if (!selectedReadNames.isEmpty()) {
+            final String readName = alignment.getReadName();
             Color c = selectedReadNames.get(readName);
-            c = (c == null) ? Color.blue : c;
-            outlineGraphics = context.getGraphics2D(groupedBySelected ? "THIN_STROKE" : "THICK_STROKE");
-            gAlignment.setColor(c);
+            if (c != null || selectedReadNames.containsKey(readName)) {
+                c = (c == null) ? Color.blue : c;
+                outlineGraphics = context.getGraphics2D(groupedBySelected ? "THIN_STROKE" : "THICK_STROKE");
+                gAlignment.setColor(c);
+            } else if (renderOptions.isFlagUnmappedPairs() && alignment.isPaired() && !alignment.getMate().isMapped()) {
+                outlineGraphics = context.getGraphics2D("OUTLINE");
+                outlineGraphics.setColor(Color.red);
+            } else if (alignment.getMappingQuality() == 0 && renderOptions.isFlagZeroQualityAlignments()) {
+                outlineGraphics = context.getGraphic2DForColor(OUTLINE_COLOR);
+            }
         } else if (renderOptions.isFlagUnmappedPairs() && alignment.isPaired() && !alignment.getMate().isMapped()) {
             outlineGraphics = context.getGraphics2D("OUTLINE");
             outlineGraphics.setColor(Color.red);
