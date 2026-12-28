@@ -22,6 +22,10 @@ public class ColorStopScale extends AbstractColorScale {
     }
 
     private final List<Stop> stops;
+    private final double[] stopValues;
+    private final Color[] stopColors;
+    private final double[] logValues;
+    private final double[] logSpans;
 
     public ColorStopScale(List<Stop> stops) {
         if (stops.isEmpty()) {
@@ -35,6 +39,20 @@ public class ColorStopScale extends AbstractColorScale {
         List<Stop> sorted = new ArrayList<>(stops);
         sorted.sort(Comparator.comparingDouble(Stop::value));
         this.stops = Collections.unmodifiableList(sorted);
+        int n = sorted.size();
+        this.stopValues = new double[n];
+        this.stopColors = new Color[n];
+        this.logValues = new double[n];
+        this.logSpans = new double[Math.max(0, n - 1)];
+        for (int i = 0; i < n; i++) {
+            Stop s = sorted.get(i);
+            stopValues[i] = s.value();
+            stopColors[i] = s.color();
+            logValues[i] = Math.log(s.value());
+            if (i > 0) {
+                logSpans[i - 1] = logValues[i] - logValues[i - 1];
+            }
+        }
     }
 
     /**
@@ -74,23 +92,20 @@ public class ColorStopScale extends AbstractColorScale {
 
     public Color getColor(double value) {
 
-        Stop lowest = stops.get(0);
-        if (!(value > lowest.value())) {        // Also NaN
-            return lowest.color();
+        if (!(value > stopValues[0])) {        // Also NaN
+            return stopColors[0];
         }
-        Stop highest = stops.get(stops.size() - 1);
-        if (value >= highest.value()) {
-            return highest.color();
+        int last = stopValues.length - 1;
+        if (value >= stopValues[last]) {
+            return stopColors[last];
         }
 
         int i = 1;
-        while (stops.get(i).value() < value) {
+        while (stopValues[i] < value) {
             i++;
         }
-        Stop low = stops.get(i - 1);            // low.value < value <= high.value
-        Stop high = stops.get(i);
-        double t = (Math.log(value) - Math.log(low.value())) / (Math.log(high.value()) - Math.log(low.value()));
-        return blend(low.color(), high.color(), t);
+        double t = (Math.log(value) - logValues[i - 1]) / logSpans[i - 1];
+        return blend(stopColors[i - 1], stopColors[i], t);
     }
 
     private static Color blend(Color c1, Color c2, double t) {
