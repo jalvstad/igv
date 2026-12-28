@@ -100,24 +100,30 @@ public class TDFBedTile implements TDFTile {
 
         int nPositions = byteBuffer.getInt();
         start = new int[nPositions];
-        for (int i = 0; i < nPositions; i++) {
-            start[i] = byteBuffer.getInt();
-        }
         end = new int[nPositions];
-        for (int i = 0; i < nPositions; i++) {
-            end[i] = byteBuffer.getInt();
+        if (nPositions > 0) {
+            java.nio.IntBuffer ib = byteBuffer.asIntBuffer();
+            ib.get(start);
+            ib.get(end);
+            byteBuffer.position(byteBuffer.position() + (nPositions << 3));
         }
 
         int nS = byteBuffer.getInt();
         //assert (nS == nSamples);
 
         data = new float[nS][];
-        for (int row = 0; row < nS; row++) {
-            float[] rowData = new float[nPositions];
-            for (int i = 0; i < nPositions; i++) {
-                rowData[i] = byteBuffer.getFloat();
+        if (nS > 0 && nPositions > 0) {
+            java.nio.FloatBuffer fb = byteBuffer.asFloatBuffer();
+            for (int row = 0; row < nS; row++) {
+                float[] rowData = new float[nPositions];
+                fb.get(rowData);
+                data[row] = rowData;
             }
-            data[row] = rowData;
+            byteBuffer.position(byteBuffer.position() + ((nS * nPositions) << 2));
+        } else {
+            for (int row = 0; row < nS; row++) {
+                data[row] = new float[nPositions];
+            }
         }
 
         // Optionally read feature names
