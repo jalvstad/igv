@@ -1146,15 +1146,30 @@ private HttpURLConnection openConnectionHeadOrGet(URL url) throws IOException {
 
         static CacheControl valueOf(String s) {
             CacheControl cc = new CacheControl();
-            String[] tokens = Globals.commaPattern.split(s);
-            for (String t : tokens) {
-                t = t.trim().toLowerCase();
-                if (t.startsWith("no-cache")) {
+            int len = s.length();
+            int pos = 0;
+            while (pos < len) {
+                int comma = s.indexOf(',', pos);
+                int end = comma >= 0 ? comma : len;
+                int start = pos;
+                while (start < end && s.charAt(start) <= ' ') start++;
+                int tokEnd = end;
+                while (tokEnd > start && s.charAt(tokEnd - 1) <= ' ') tokEnd--;
+                int tokLen = tokEnd - start;
+                if (tokLen >= 8 && s.regionMatches(true, start, "no-cache", 0, 8)) {
                     cc.noCache = true;
-                } else if (t.startsWith("max-age")) {
-                    String[] ma = Globals.equalPattern.split(t);
-                    cc.maxAge = Long.parseLong(ma[1].trim());
+                } else if (tokLen >= 7 && s.regionMatches(true, start, "max-age", 0, 7)) {
+                    int eq = s.indexOf('=', start);
+                    if (eq >= 0 && eq < tokEnd) {
+                        int vStart = eq + 1;
+                        int nextEq = s.indexOf('=', vStart);
+                        int vEnd = (nextEq >= 0 && nextEq < tokEnd) ? nextEq : tokEnd;
+                        while (vStart < vEnd && s.charAt(vStart) <= ' ') vStart++;
+                        while (vEnd > vStart && s.charAt(vEnd - 1) <= ' ') vEnd--;
+                        cc.maxAge = Long.parseLong(s, vStart, vEnd, 10);
+                    }
                 }
+                pos = end + 1;
             }
             return cc;
         }
