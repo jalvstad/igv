@@ -126,7 +126,8 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
 
         if (tokenCount > 4) {
             try {
-                float score = tokens[4].equals(".") ? 1000 : Float.parseFloat(tokens[4]);
+                String scoreStr = tokens[4];
+                float score = (scoreStr.length() == 1 && scoreStr.charAt(0) == '.') ? 1000 : Float.parseFloat(scoreStr);
                 feature.setScore(score);
                 if (featureType == FeatureType.SPLICE_JUNCTION) {
                     ((SpliceJunctionFeature) feature).setJunctionDepth((int) score);
@@ -139,9 +140,14 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
 
         // Strand
         if (tokenCount > 5) {
-            String strandString = tokens[5].trim();
-            char strand = (strandString.length() == 0)
-                    ? ' ' : strandString.charAt(0);
+            String rawStrand = tokens[5];
+            char strand;
+            if (rawStrand.length() == 1 && rawStrand.charAt(0) > ' ') {
+                strand = rawStrand.charAt(0);
+            } else {
+                String strandString = rawStrand.trim();
+                strand = (strandString.length() == 0) ? ' ' : strandString.charAt(0);
+            }
 
             if (strand == '-') {
                 feature.setStrand(Strand.NEGATIVE);
@@ -153,12 +159,14 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
         }
 
         // Thick ends
+        int cdStart = 0;
+        int cdEnd = 0;
         if (tokenCount > 7) {
             try {
-                int thickStart = Integer.parseInt(tokens[6]);
-                int thickEnd = Integer.parseInt(tokens[7]);
-                feature.setThickStart(Math.max(start, thickStart));
-                feature.setThickEnd(Math.min(end, thickEnd));
+                cdStart = Integer.parseInt(tokens[6]);
+                cdEnd = Integer.parseInt(tokens[7]);
+                feature.setThickStart(Math.max(start, cdStart));
+                feature.setThickEnd(Math.min(end, cdEnd));
             } catch (NumberFormatException e) {
                 return feature;
             }
@@ -192,7 +200,7 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
             // Exons
             try {
                 if (tokenCount > 11) {
-                    createExons(start, tokens, feature, chr, feature.getStrand());
+                    createExons(start, tokens, feature, chr, feature.getStrand(), cdStart, cdEnd);
                     //todo: some refactoring that allows this hack to be removed
                     if (featureType == FeatureType.SPLICE_JUNCTION) {
                         SpliceJunctionFeature junctionFeature = (SpliceJunctionFeature) feature;
@@ -306,9 +314,11 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
 
     public static void createExons(int start, String[] tokens, BasicFeature gene, String chr,
                                    Strand strand) throws NumberFormatException {
+        createExons(start, tokens, gene, chr, strand, Integer.parseInt(tokens[6]), Integer.parseInt(tokens[7]));
+    }
 
-        int cdStart = Integer.parseInt(tokens[6]);
-        int cdEnd = Integer.parseInt(tokens[7]);
+    public static void createExons(int start, String[] tokens, BasicFeature gene, String chr,
+                                   Strand strand, int cdStart, int cdEnd) throws NumberFormatException {
 
         int exonCount = Integer.parseInt(tokens[9]);
         if (exonCount <= 0) {
