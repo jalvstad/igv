@@ -776,6 +776,14 @@ public class AlignmentRenderer {
 
             if (renderOptions.isShowMismatches() || showAllBases) {
 
+                String chr = context.getChr();
+                boolean nomeseqMode = (colorOption.equals(AlignmentTrack.ColorOption.NOMESEQ));
+                boolean bisulfiteMode = AlignmentTrack.isBisulfiteColorType(colorOption);
+                Genome genome = GenomeManager.getInstance().getCurrentGenome();
+                int refStart = (int) Math.floor(bpStart);
+                int refEnd = (int) Math.ceil(bpEnd);
+                byte[] viewRef = (!bisulfiteMode && !nomeseqMode) ? genome.getSequence(chr, refStart, refEnd) : null;
+
                 for (AlignmentBlock block : alignment.getAlignmentBlocks()) {
 
                     boolean haveBases = (block.hasBases() && block.getLength() > 0);
@@ -783,7 +791,6 @@ public class AlignmentRenderer {
                         continue;   // nothing to draw
                     }
 
-                    String chr = context.getChr();
                     final int start = block.getStart();
                     final int end = block.getEnd();
                     if (end <= bpStart || start >= bpEnd) { // block is outside the visible context
@@ -793,8 +800,8 @@ public class AlignmentRenderer {
                     boolean isSoftClip = block.isSoftClip();
 
                     // Get the reference sequence
-                    Genome genome = GenomeManager.getInstance().getCurrentGenome();
-                    final byte[] reference = isSoftClip ? softClippedReference : genome.getSequence(chr, start, end);
+                    final byte[] reference = isSoftClip ? softClippedReference
+                            : (viewRef != null ? viewRef : genome.getSequence(chr, start, end));
 
                     if (reference == null && !showAllBases) {
                         continue;   // No reference to compare to.
@@ -806,8 +813,6 @@ public class AlignmentRenderer {
                     dX = (int) Math.max(1, (1.0 / locScale));
 
                     BisulfiteBaseInfo bisinfo = null;
-                    boolean nomeseqMode = (colorOption.equals(AlignmentTrack.ColorOption.NOMESEQ));
-                    boolean bisulfiteMode = AlignmentTrack.isBisulfiteColorType(colorOption);
                     if (nomeseqMode) {
                         bisinfo = new BisulfiteBaseInfoNOMeseq(reference, alignment, block, renderOptions.bisulfiteContext);
                     } else if (bisulfiteMode) {
@@ -815,13 +820,16 @@ public class AlignmentRenderer {
                     }
 
                     ByteSubarray blockBases = block.getBases();
-                    final int s = (int) Math.max(Math.floor(bpStart), start);
-                    final int e = (int) Math.min(Math.ceil(bpEnd), end);
+                    final int s = (int) Math.max(refStart, start);
+                    final int e = (int) Math.min(refEnd, end);
+                    final boolean useViewRef = (!isSoftClip && viewRef != null);
                     for (int loc = s; loc < e; loc++) {
 
                         int idx = loc - start;
 
-                        boolean misMatch = AlignmentUtils.isMisMatch(reference, blockBases, isSoftClip, idx);
+                        boolean misMatch = useViewRef
+                                ? AlignmentUtils.isMisMatch(viewRef, loc - refStart, blockBases, false, idx)
+                                : AlignmentUtils.isMisMatch(reference, blockBases, isSoftClip, idx);
 
                         // if base is modified paint rectangle
                         if (showAllBases || (!bisulfiteMode && misMatch) ||

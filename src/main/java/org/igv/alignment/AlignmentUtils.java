@@ -110,6 +110,21 @@ public class AlignmentUtils {
         return misMatch;
     }
 
+    static boolean isMisMatch(byte[] reference, int refIdx, ByteSubarray read, boolean isSoftClipped, int idx) {
+        if (reference == null) return false;
+        if (isSoftClipped) {
+            return read.getByte(idx) != '=';
+        }
+        final int referenceLength = reference.length;
+        final byte refbase = (refIdx >= 0 && refIdx < referenceLength) ? reference[refIdx] : 0;
+        final byte readbase = read.getByte(idx);
+        return readbase != '=' &&
+                refIdx >= 0 &&
+                refIdx < referenceLength &&
+                refbase != 0 &&
+                !AlignmentUtils.compareBases(refbase, readbase);
+    }
+
     /**
      * Reverses and complements a copy of the original array
      */
