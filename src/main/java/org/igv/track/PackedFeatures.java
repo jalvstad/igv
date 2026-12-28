@@ -163,7 +163,7 @@ public class PackedFeatures<T extends PackedFeature> {
 
         int totalCount = 0;
 
-        LinkedHashMap<Integer, PriorityQueue<T>> bucketArray = new LinkedHashMap();
+        TreeMap<Integer, PriorityQueue<T>> bucketArray = new TreeMap<>();
         Comparator pqComparator = (Comparator<T>) (row1, row2) -> (row2.getEnd() - row2.getStart()) - (row1.getEnd() - row2.getStart());
 
         // Allocate features to buckets,  1 bucket per base position
@@ -205,28 +205,19 @@ public class PackedFeatures<T extends PackedFeature> {
             }
             lastAllocatedCount = allocatedCount;
 
-            // Next row Loop through alignments until we reach the end of the interval
-
-            PriorityQueue<T> bucket = null;
-            // Advance to nextLine occupied bucket
-
-            ArrayList<Integer> emptyBucketKeys = new ArrayList();
-            for (Integer key : bucketArray.keySet()) {
-                if (key >= nextStart) {
-                    bucket = bucketArray.get(key);
-
-                    T feature = bucket.poll();
-
-                    if (bucket.isEmpty()) {
-                        emptyBucketKeys.add(key);
-                    }
-                    currentRow.addFeature((PackedFeature) feature);
-                    nextStart = currentRow.end + FeatureTrack.MINIMUM_FEATURE_SPACING;
-                    allocatedCount++;
+            // Next row: advance directly to next occupied bucket at or after nextStart
+            Map.Entry<Integer, PriorityQueue<T>> entry = bucketArray.ceilingEntry(nextStart);
+            while (entry != null) {
+                Integer key = entry.getKey();
+                PriorityQueue<T> bucket = entry.getValue();
+                T feature = bucket.poll();
+                if (bucket.isEmpty()) {
+                    bucketArray.remove(key);
                 }
-            }
-            for (Integer key : emptyBucketKeys) {
-                bucketArray.remove(key);
+                currentRow.addFeature((PackedFeature) feature);
+                nextStart = currentRow.end + FeatureTrack.MINIMUM_FEATURE_SPACING;
+                allocatedCount++;
+                entry = bucketArray.ceilingEntry(nextStart);
             }
 
 
