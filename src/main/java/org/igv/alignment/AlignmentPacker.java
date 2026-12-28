@@ -186,6 +186,7 @@ public class AlignmentPacker {
         long t0 = System.currentTimeMillis();
         int allocatedCount = 0;
         Row currentRow = new Row();
+        List<Integer> emptyBuckets = new ArrayList<Integer>(100);
 
         while (allocatedCount < totalCount) {
 
@@ -193,7 +194,6 @@ public class AlignmentPacker {
 
             curRangeStart = curRange.getStart();
             int nextStart = curRangeStart;
-            List<Integer> emptyBuckets = new ArrayList<Integer>(100);
 
             while (true) {
                 int bucketNumber = nextStart - curRangeStart;
@@ -580,14 +580,21 @@ public class AlignmentPacker {
         Range range;
         int lastBucketNumber = -1;
         final PriorityQueue[] bucketArray;
+        final BitSet occupied;
 
         DenseBucketCollection(int bucketCount, Range range) {
             this.bucketArray = new PriorityQueue[bucketCount];
+            this.occupied = new BitSet(bucketCount);
             this.range = range;
         }
 
         public void set(int idx, PriorityQueue<Alignment> bucket) {
             bucketArray[idx] = bucket;
+            if (bucket != null) {
+                occupied.set(idx);
+            } else {
+                occupied.clear(idx);
+            }
         }
 
         public PriorityQueue<Alignment> get(int idx) {
@@ -615,24 +622,24 @@ public class AlignmentPacker {
                 // TODO -- detect inf loop here
             }
 
-            PriorityQueue<Alignment> bucket = null;
-            while (bucketNumber < bucketArray.length) {
-
-                if (bucketNumber < 0) {
-                    log.warn("Negative bucket number: " + bucketNumber);
-                }
-
-                bucket = bucketArray[bucketNumber];
-                if (bucket != null) {
-                    if (bucket.isEmpty()) {
-                        bucketArray[bucketNumber] = null;
-                    } else {
-                        return bucket;
-                    }
-                }
-                bucketNumber++;
+            if (bucketNumber < 0) {
+                log.warn("Negative bucket number: " + bucketNumber);
+                bucketNumber = 0;
             }
-            return null;
+
+            while (true) {
+                int idx = occupied.nextSetBit(bucketNumber);
+                if (idx < 0 || idx >= bucketArray.length) {
+                    return null;
+                }
+                PriorityQueue<Alignment> bucket = bucketArray[idx];
+                if (bucket != null && !bucket.isEmpty()) {
+                    return bucket;
+                }
+                bucketArray[idx] = null;
+                occupied.clear(idx);
+                bucketNumber = idx + 1;
+            }
         }
 
         public void removeBuckets(Collection<Integer> emptyBuckets) {
