@@ -54,7 +54,8 @@ public class AlignmentPacker {
         }
 
         if (renderOptions.getGroupByOption() == AlignmentTrack.GroupOption.NONE) {
-            List<Row> alignmentRows = new ArrayList<>(10000);
+            int initCap = alList == null ? 16 : Math.min(10000, Math.max(16, alList.size() / 4));
+            List<Row> alignmentRows = new ArrayList<>(initCap);
             if (displayMode == Track.DisplayMode.FULL) {
                 packFull(alList, renderOptions, alignmentRows, referenceFrame);
             } else {
@@ -90,8 +91,8 @@ public class AlignmentPacker {
             keys.sort(groupComparator);
 
             for (Object key : keys) {
-                List<Row> alignmentRows = new ArrayList<>(10000);
                 List<Alignment> group = groupedAlignments.get(key);
+                List<Row> alignmentRows = new ArrayList<>(Math.min(10000, Math.max(16, group.size() / 4)));
 
                 if (displayMode == Track.DisplayMode.FULL) {
                     packFull(group, renderOptions, alignmentRows, referenceFrame);
