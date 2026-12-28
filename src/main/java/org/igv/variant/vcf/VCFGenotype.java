@@ -22,21 +22,20 @@ public class VCFGenotype implements org.igv.variant.Genotype {
 
     public VCFGenotype(Genotype wrappedGenotype) {
         vcfGenotype = wrappedGenotype;
-        attributes = new HashMap<String, Object>();
-
+        attributes = new HashMap<>(8);
 
         if (vcfGenotype.hasDP()) {
             attributes.put("DP", vcfGenotype.getDP());
         }
 
         if (vcfGenotype.hasAD()) {
-            String adString = "";
             int[] ad = vcfGenotype.getAD();
+            StringBuilder sb = new StringBuilder(ad.length * 4);
             for (int i = 0; i < ad.length; i++) {
-                if (i != 0) adString += ",";
-                adString += String.valueOf(ad[i]);
+                if (i != 0) sb.append(',');
+                sb.append(ad[i]);
             }
-            attributes.put("AD", adString);
+            attributes.put("AD", sb.toString());
         }
 
         if (vcfGenotype.hasGQ()) {
@@ -44,18 +43,19 @@ public class VCFGenotype implements org.igv.variant.Genotype {
         }
 
         if (vcfGenotype.hasPL()) {
-            String plString = "";
             int[] pl = vcfGenotype.getPL();
+            StringBuilder sb = new StringBuilder(pl.length * 4);
             for (int i = 0; i < pl.length; i++) {
-                if (i != 0) plString += ",";
-                plString += String.valueOf(pl[i]);
-
+                if (i != 0) sb.append(',');
+                sb.append(pl[i]);
             }
-            attributes.put("PL", plString);
+            attributes.put("PL", sb.toString());
         }
 
-
-        attributes.putAll(vcfGenotype.getExtendedAttributes());
+        Map<String, Object> ext = vcfGenotype.getExtendedAttributes();
+        if (!ext.isEmpty()) {
+            attributes.putAll(ext);
+        }
     }
 
     public Map<String, Object> getAttributes() {
