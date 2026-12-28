@@ -345,16 +345,21 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
 
             List<String> kvPairs = StringUtils.breakQuotedString(description.trim(), ';');
             for (String kv : kvPairs) {
-                String[] tokens = kv.split(" ");
-                if (tokens.length == 1) {
-                    //Not space delimited, check =
-                    tokens = kv.split("=");
+                char delim = ' ';
+                int sep = kv.indexOf(delim);
+                if (sep < 0 || sep == kv.length() - 1) {
+                    int eq = kv.indexOf('=');
+                    if (eq >= 0 && eq < kv.length() - 1) {
+                        delim = '=';
+                        sep = eq;
+                    } else {
+                        continue;
+                    }
                 }
-                if (tokens.length >= 2) {
-                    String key = tokens[0].trim().replace("\"", "");
-                    String value = tokens[1].trim().replace("\"", "");
-                    kvalues.put(key, value);
-                }
+                int nextSep = kv.indexOf(delim, sep + 1);
+                String rawKey = kv.substring(0, sep).trim();
+                String rawVal = (nextSep >= 0 ? kv.substring(sep + 1, nextSep) : kv.substring(sep + 1)).trim();
+                kvalues.put(rawKey.replace("\"", ""), rawVal.replace("\"", ""));
             }
         }
 
