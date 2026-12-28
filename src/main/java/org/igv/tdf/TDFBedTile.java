@@ -111,12 +111,13 @@ public class TDFBedTile implements TDFTile {
         int nS = byteBuffer.getInt();
         //assert (nS == nSamples);
 
-        data = new float[nS][nPositions];
+        data = new float[nS][];
         for (int row = 0; row < nS; row++) {
-            data[row] = new float[nPositions];
+            float[] rowData = new float[nPositions];
             for (int i = 0; i < nPositions; i++) {
-                data[row][i] = byteBuffer.getFloat();
+                rowData[i] = byteBuffer.getFloat();
             }
+            data[row] = rowData;
         }
 
         // Optionally read feature names
