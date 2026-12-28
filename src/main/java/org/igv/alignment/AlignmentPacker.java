@@ -186,13 +186,14 @@ public class AlignmentPacker {
         long t0 = System.currentTimeMillis();
         int allocatedCount = 0;
         Row currentRow = new Row();
-        List<Integer> emptyBuckets = new ArrayList<Integer>(100);
+        List<Integer> emptyBuckets = (bucketCollection instanceof DenseBucketCollection) ? null : new ArrayList<Integer>(100);
 
         while (allocatedCount < totalCount) {
 
             curRange = bucketCollection.getRange();
 
             curRangeStart = curRange.getStart();
+            int curRangeEnd = curRange.getEnd();
             int nextStart = curRangeStart;
 
             while (true) {
@@ -210,11 +211,13 @@ public class AlignmentPacker {
                 }
 
                 //Reached the end of this range, move to the next
-                if (bucket == null || nextStart > curRange.getEnd()) {
+                if (bucket == null || nextStart > curRangeEnd) {
                     //Remove empty buckets.  This has no affect on the dense implementation,
                     //they are removed on the fly, but is needed for the sparse implementation
-                    bucketCollection.removeBuckets(emptyBuckets);
-                    emptyBuckets.clear();
+                    if (emptyBuckets != null) {
+                        bucketCollection.removeBuckets(emptyBuckets);
+                        emptyBuckets.clear();
+                    }
                     break;
                 }
             }
