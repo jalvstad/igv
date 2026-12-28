@@ -42,14 +42,14 @@ public class IntervalTree {
     // Returns all matches as a list of Intervals
     public List<Interval> findOverlapping(int start, int end) {
 
-        Interval searchInterval = new Interval(start, end, 0);
+        assert start <= end;
 
         if (root().isNull()) {
             return Collections.emptyList();
         }
 
         List<Interval> results = new ArrayList();
-        searchAll(searchInterval, root(), results);
+        searchAll(start, end, root(), results);
         return results;
     }
 
@@ -57,18 +57,18 @@ public class IntervalTree {
         return root().toString();
     }
 
-    private List<Interval> searchAll(Interval interval, Node node, List<Interval> results) {
+    private List<Interval> searchAll(int start, int end, Node node, List<Interval> results) {
 
-        if (node.interval.overlaps(interval)) {
+        if (node.interval.overlaps(start, end)) {
             results.add(node.interval);
         }
 
-        if (!node.left.isNull() && node.left.max >= interval.getLow()) {
-            searchAll(interval, node.left, results);
+        if (!node.left.isNull() && node.left.max >= start) {
+            searchAll(start, end, node.left, results);
         }
 
-        if (!node.right.isNull() && node.right.min <= interval.getHigh()) {
-            searchAll(interval, node.right, results);
+        if (!node.right.isNull() && node.right.min <= end) {
+            searchAll(start, end, node.right, results);
         }
 
         return results;
