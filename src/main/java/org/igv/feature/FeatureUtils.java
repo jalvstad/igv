@@ -85,7 +85,8 @@ public class FeatureUtils {
         if (idxBefore >= features.size() - 1) {
             return null;
         } else {
-            for (Feature f : features) {
+            for (int i = Math.max(0, idxBefore); i < features.size(); i++) {
+                Feature f = features.get(i);
                 if (f.getStart() > position) return f;
             }
         }
