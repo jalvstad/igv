@@ -282,6 +282,28 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
     }
 
 
+    private static boolean parseCommaInts(String s, int[] out, int expectedCount) {
+        int len = s.length();
+        while (len > 0 && s.charAt(len - 1) == ',') {
+            len--;
+        }
+        int count = 0;
+        int pos = 0;
+        while (pos <= len) {
+            int comma = s.indexOf(',', pos);
+            int end = (comma >= 0 && comma < len) ? comma : len;
+            if (count >= expectedCount) {
+                return false;
+            }
+            out[count++] = Integer.parseInt(s, pos, end, 10);
+            if (end == len) {
+                break;
+            }
+            pos = comma + 1;
+        }
+        return count == expectedCount;
+    }
+
     public static void createExons(int start, String[] tokens, BasicFeature gene, String chr,
                                    Strand strand) throws NumberFormatException {
 
@@ -289,27 +311,30 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
         int cdEnd = Integer.parseInt(tokens[7]);
 
         int exonCount = Integer.parseInt(tokens[9]);
-        String[] exonSizes = Globals.commaPattern.split(tokens[10]);
-        String[] startsBuffer = Globals.commaPattern.split(tokens[11]);
+        if (exonCount <= 0) {
+            return;
+        }
+        int[] exonSizes = new int[exonCount];
+        int[] exonStarts = new int[exonCount];
+        if (!parseCommaInts(tokens[10], exonSizes, exonCount) ||
+                !parseCommaInts(tokens[11], exonStarts, exonCount)) {
+            return;
+        }
 
-        if (exonCount == exonSizes.length && exonCount == startsBuffer.length) {
-            int exonNumber = (strand == Strand.NEGATIVE ? exonCount : 1);
-            if (startsBuffer.length == exonSizes.length) {
-                for (int i = 0; i < startsBuffer.length; i++) {
-                    int exonStart = start + Integer.parseInt(startsBuffer[i]);
-                    int exonEnd = exonStart + Integer.parseInt(exonSizes[i]);
-                    Exon exon = new Exon(chr, exonStart, exonEnd, strand);
-                    exon.setCodingStart(cdStart);
-                    exon.setCodingEnd(cdEnd);
-                    gene.addExon(exon);
+        int exonNumber = (strand == Strand.NEGATIVE ? exonCount : 1);
+        for (int i = 0; i < exonCount; i++) {
+            int exonStart = start + exonStarts[i];
+            int exonEnd = exonStart + exonSizes[i];
+            Exon exon = new Exon(chr, exonStart, exonEnd, strand);
+            exon.setCodingStart(cdStart);
+            exon.setCodingEnd(cdEnd);
+            gene.addExon(exon);
 
-                    exon.setNumber(exonNumber);
-                    if (strand == Strand.NEGATIVE) {
-                        exonNumber--;
-                    } else {
-                        exonNumber++;
-                    }
-                }
+            exon.setNumber(exonNumber);
+            if (strand == Strand.NEGATIVE) {
+                exonNumber--;
+            } else {
+                exonNumber++;
             }
         }
     }
