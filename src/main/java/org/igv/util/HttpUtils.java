@@ -444,13 +444,31 @@ private HttpURLConnection openConnectionHeadOrGet(URL url) throws IOException {
     public String getHeaderField(URL url, String key) throws IOException {
         HttpURLConnection conn = openConnectionHeadOrGet(url);
         if (conn == null) return null;
-        return conn.getHeaderField(key);
+        try {
+            return conn.getHeaderField(key);
+        } finally {
+            drainQuietly(conn);
+        }
     }
 
     public long getLastModified(URL url) throws IOException {
         HttpURLConnection conn = openConnectionHeadOrGet(url);
         if (conn == null) return 0;
-        return conn.getLastModified();
+        try {
+            return conn.getLastModified();
+        } finally {
+            drainQuietly(conn);
+        }
+    }
+
+    private static void drainQuietly(HttpURLConnection conn) {
+        if ("GET".equalsIgnoreCase(conn.getRequestMethod())) {
+            try (InputStream is = conn.getInputStream()) {
+                is.skip(Long.MAX_VALUE);
+            } catch (IOException ignored) {
+                // Ignore errors while releasing connection
+            }
+        }
     }
 
     public long getContentLength(URL url) throws IOException {
