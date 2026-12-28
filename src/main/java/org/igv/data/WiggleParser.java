@@ -185,7 +185,10 @@ public class WiggleParser {
                         }
                         continue;
                     }
-                    String[] tokens = Globals.singleTabMultiSpacePattern.split(nextLine);
+                    String[] tokens = splitTabOnly(nextLine);
+                    if (tokens == null) {
+                        tokens = Globals.singleTabMultiSpacePattern.split(nextLine);
+                    }
                     int nTokens = tokens.length;
                     if (nTokens == 0) {
                         continue;
@@ -336,6 +339,36 @@ public class WiggleParser {
         double percent90 = StatUtils.percentile(sd, 90.0);
         dataset.setPercent10((float) percent10);
         dataset.setPercent90((float) percent90);
+    }
+
+    private static String[] splitTabOnly(String line) {
+        if (line.indexOf(' ') >= 0) {
+            return null;
+        }
+        int len = line.length();
+        while (len > 0 && line.charAt(len - 1) == '\t') {
+            len--;
+        }
+        if (len == 0) {
+            return new String[0];
+        }
+        int count = 1;
+        for (int i = 0; i < len; i++) {
+            if (line.charAt(i) == '\t') {
+                count++;
+            }
+        }
+        String[] tokens = new String[count];
+        int start = 0;
+        int idx = 0;
+        for (int i = 0; i < len; i++) {
+            if (line.charAt(i) == '\t') {
+                tokens[idx++] = line.substring(start, i);
+                start = i + 1;
+            }
+        }
+        tokens[idx] = line.substring(start, len);
+        return tokens;
     }
 
     private void updateLongestFeature(int length) {
