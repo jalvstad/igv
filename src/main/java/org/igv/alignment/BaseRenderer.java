@@ -175,16 +175,17 @@ public class BaseRenderer {
         }
 
         // Round alpha to nearest 0.1
-        alpha = ((int) (alpha * 10 + 0.5f)) / 10.0f;
-        String key = ColorUtilities.colorToString(color) + "_" + alpha;
+        int alphaBucket = (int) (alpha * 10 + 0.5f);
+        Long key = (((long) color.getRGB()) << 8) | (alphaBucket & 0xFFL);
         Color c = shadedColorCache.get(key);
         if (c == null) {
-            c = ColorUtilities.modifyAlpha(color, (int) (alpha * 255));
+            float roundedAlpha = alphaBucket / 10.0f;
+            c = ColorUtilities.modifyAlpha(color, (int) (roundedAlpha * 255));
             shadedColorCache.put(key, c);
         }
         return c;
     }
 
-    static Map<String, Color> shadedColorCache = Collections.synchronizedMap(new HashMap<>());
+    static Map<Long, Color> shadedColorCache = new java.util.concurrent.ConcurrentHashMap<>();
 
 }
