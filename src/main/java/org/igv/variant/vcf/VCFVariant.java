@@ -123,22 +123,68 @@ public class VCFVariant implements Variant, PackedFeature {
      * @param afString
      * @return
      */
+    private static boolean isWrapperOrSpace(char c) {
+        return c <= ' ' || c == '[' || c == ']' || c == '(' || c == ')';
+    }
+
     private double[] parseDoubleArrayString(String afString) throws NumberFormatException {
-        afString = afString.replaceAll("[\\[\\]\\(\\)]", "");
-        String[] tokens = afString.split(",");
-        double[] result = new double[tokens.length];
-        for (int ii = 0; ii < tokens.length; ii++) {
-            result[ii] = Double.parseDouble(tokens[ii].trim());
+        int len = afString.length();
+        int start = 0;
+        while (start < len && isWrapperOrSpace(afString.charAt(start))) start++;
+        int end = len;
+        while (end > start && isWrapperOrSpace(afString.charAt(end - 1))) end--;
+
+        int commas = 0;
+        for (int i = start; i < end; i++) {
+            if (afString.charAt(i) == ',') commas++;
+        }
+        if (commas == 0) {
+            return new double[]{Double.parseDouble(afString.substring(start, end))};
+        }
+        double[] result = new double[commas + 1];
+        int idx = 0;
+        int pos = start;
+        while (pos <= end) {
+            int nextComma = afString.indexOf(',', pos);
+            int tokEnd = (nextComma < 0 || nextComma > end) ? end : nextComma;
+            int ts = pos;
+            while (ts < tokEnd && isWrapperOrSpace(afString.charAt(ts))) ts++;
+            int te = tokEnd;
+            while (te > ts && isWrapperOrSpace(afString.charAt(te - 1))) te--;
+            result[idx++] = Double.parseDouble(afString.substring(ts, te));
+            if (nextComma < 0 || nextComma >= end) break;
+            pos = nextComma + 1;
         }
         return result;
     }
 
     private int[] parseIntArrayString(String afString) throws NumberFormatException {
-        afString = afString.replaceAll("[\\[\\]\\(\\)]", "");
-        String[] tokens = afString.split(",");
-        int[] result = new int[tokens.length];
-        for (int ii = 0; ii < tokens.length; ii++) {
-            result[ii] = Integer.parseInt(tokens[ii].trim());
+        int len = afString.length();
+        int start = 0;
+        while (start < len && isWrapperOrSpace(afString.charAt(start))) start++;
+        int end = len;
+        while (end > start && isWrapperOrSpace(afString.charAt(end - 1))) end--;
+
+        int commas = 0;
+        for (int i = start; i < end; i++) {
+            if (afString.charAt(i) == ',') commas++;
+        }
+        if (commas == 0) {
+            return new int[]{Integer.parseInt(afString, start, end, 10)};
+        }
+        int[] result = new int[commas + 1];
+        int idx = 0;
+        int pos = start;
+        while (pos <= end) {
+            int nextComma = afString.indexOf(',', pos);
+            int tokEnd = (nextComma < 0 || nextComma > end) ? end : nextComma;
+            int ts = pos;
+            while (ts < tokEnd && isWrapperOrSpace(afString.charAt(ts))) ts++;
+            int te = tokEnd;
+            while (te > ts && isWrapperOrSpace(afString.charAt(te - 1))) te--;
+            result[idx++] = Integer.parseInt(afString, ts, te, 10);
+            if (nextComma < 0 || nextComma >= end) break;
+            pos = nextComma + 1;
         }
         return result;
     }
