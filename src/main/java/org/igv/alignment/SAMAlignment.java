@@ -590,7 +590,7 @@ public class SAMAlignment implements Alignment {
                 gapTypes = new char[nGaps];
             }
             if (nRealGaps > 0) {
-                gaps = new ArrayList<>();
+                gaps = new ArrayList<>(nRealGaps);
             }
 
             // Adjust start to include soft clipped bases a
