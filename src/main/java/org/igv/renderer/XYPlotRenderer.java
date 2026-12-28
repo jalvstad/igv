@@ -253,9 +253,7 @@ public abstract class XYPlotRenderer extends DataRenderer {
      * @return
      */
     private static Graphics2D getBaselineGraphics(RenderContext context) {
-        Graphics2D baselineGraphics;
-        baselineGraphics = (Graphics2D) context.getGraphic2DForColor(Color.lightGray).create();
-        return baselineGraphics;
+        return context.getGraphic2DForColor(Color.lightGray);
     }
 
     /**
