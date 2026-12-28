@@ -153,7 +153,7 @@ public abstract class AbstractDataSource implements DataSource {
             //int maxZoom = (int) (Math.log(chrLength/700) / Globals.log2) + 1;
             //int z = Math.min(zReq, maxZoom);
             int z = zReq;
-            int virtualTileCount = (int) Math.pow(2, z);
+            int virtualTileCount = (z >= 0 && z < 31) ? (1 << z) : (int) Math.pow(2, z);
 
             double tileWidth = ((double) chrLength) / virtualTileCount;
             int startTile = (int) (adjustedStart / tileWidth);
