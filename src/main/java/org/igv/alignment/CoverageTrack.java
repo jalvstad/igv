@@ -439,8 +439,10 @@ public class CoverageTrack extends AbstractTrack implements ScalableTrack {
             int nPoints = alignmentCounts.getNumberOfPoints();
             boolean isSparse = alignmentCounts instanceof SparseAlignmentCounts;
 
+            int firstVisibleIdx = isSparse ? 0 : Math.max(0, (int) ((origin - start) / step) - 1);
+
             // First pass -- draw gray coverage bars
-            for (int idx = 0; idx < nPoints; idx++) {
+            for (int idx = firstVisibleIdx; idx < nPoints; idx++) {
 
                 int pos = isSparse ? ((SparseAlignmentCounts) alignmentCounts).getPosition(idx) : start + idx * step;
                 int pX = (int) (rect.x + (pos - origin) / scale);
@@ -465,7 +467,7 @@ public class CoverageTrack extends AbstractTrack implements ScalableTrack {
 
             // Second pass -- potentially overlay mismatches
             Set<String> simplexModifications = dataManager.getSimplexBaseModifications();
-            for (int idx = 0; idx < nPoints; idx++) {
+            for (int idx = firstVisibleIdx; idx < nPoints; idx++) {
 
                 int pos = isSparse ? ((SparseAlignmentCounts) alignmentCounts).getPosition(idx) : start + idx * step;
                 int pX = (int) (rect.x + (pos - origin) / scale);
