@@ -172,15 +172,22 @@ public class ColorUtilities {
 
     public static Color stringToColorNoDefault(String string) throws NumberFormatException {
         // Excel will quote color strings, strip all quotes
-        string = string.replace("\"", "").replace("'", "");
+        if (string.indexOf('"') >= 0) {
+            string = string.replace("\"", "");
+        }
+        if (string.indexOf('\'') >= 0) {
+            string = string.replace("'", "");
+        }
 
         Color c = null;
-        if (string.contains(",")) {
-            if(string.startsWith("rgb(") && string.endsWith(")")) {
+        int c1 = string.indexOf(',');
+        if (c1 >= 0) {
+            if (string.startsWith("rgb(") && string.endsWith(")")) {
                 // javascript style string
                 string = string.substring(4, string.length() - 1);
+                c1 = string.indexOf(',');
             }
-            if (string.contains(".")) {
+            if (string.indexOf('.') >= 0) {
                 String[] rgb = string.split(",");
                 int red = (int) (255 * Double.parseDouble(rgb[0]));
                 int green = (int) (255 * Double.parseDouble(rgb[1]));
@@ -188,11 +195,21 @@ public class ColorUtilities {
                 c = new Color(red, green, blue);
 
             } else {
-                String[] rgb = string.split(",");
-                int red = Integer.parseInt(rgb[0].trim());
-                int green = Integer.parseInt(rgb[1].trim());
-                int blue = Integer.parseInt(rgb[2].trim());
-                c = new Color(red, green, blue);
+                int c2 = string.indexOf(',', c1 + 1);
+                if (c1 >= 0 && c2 > c1) {
+                    int c3 = string.indexOf(',', c2 + 1);
+                    int end3 = (c3 >= 0) ? c3 : string.length();
+                    int red = parseTrimmedInt(string, 0, c1);
+                    int green = parseTrimmedInt(string, c1 + 1, c2);
+                    int blue = parseTrimmedInt(string, c2 + 1, end3);
+                    c = new Color(red, green, blue);
+                } else {
+                    String[] rgb = string.split(",");
+                    int red = Integer.parseInt(rgb[0].trim());
+                    int green = Integer.parseInt(rgb[1].trim());
+                    int blue = Integer.parseInt(rgb[2].trim());
+                    c = new Color(red, green, blue);
+                }
             }
         } else if (string.startsWith("#")) {
             c = hexToColor(string.substring(1));
@@ -210,6 +227,16 @@ public class ColorUtilities {
             }
         }
         return c;
+    }
+
+    private static int parseTrimmedInt(String s, int start, int end) {
+        while (start < end && s.charAt(start) <= ' ') {
+            start++;
+        }
+        while (end > start && s.charAt(end - 1) <= ' ') {
+            end--;
+        }
+        return Integer.parseInt(s, start, end, 10);
     }
 
     private static Color hexToColor(String string) {
