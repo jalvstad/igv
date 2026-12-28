@@ -29,35 +29,28 @@ public class StringUtils {
 
         if (string == null) return null;
         ArrayList<String> strings = new ArrayList<String>();
-        if (string.length() == 0) {
+        int len = string.length();
+        if (len == 0) {
             return strings;
         }
 
-        char[] characters = string.toCharArray();
-        char c;
         char quoteChar = 0;
-        StringBuffer buff = new StringBuffer(100);
-        for (int i = 0; i < characters.length; i++) {
-            c = characters[i];
+        int start = 0;
+        for (int i = 0; i < len; i++) {
+            char c = string.charAt(i);
             if (quoteChar != 0) {
                 if (c == quoteChar) {
                     quoteChar = 0;
                 }
-                buff.append(c);
             } else if (c == '"' || c == '\'') {
                 quoteChar = c;
-                buff.append(c);
-            } else {
-                if (c == splitToken) {
-                    strings.add(buff.toString().trim());
-                    buff.setLength(0);
-                } else {
-                    buff.append(c);
-                }
+            } else if (c == splitToken) {
+                strings.add(string.substring(start, i).trim());
+                start = i + 1;
             }
         }
-        if (buff.length() > 0) {
-            strings.add(buff.toString().trim());
+        if (start < len) {
+            strings.add(string.substring(start, len).trim());
         }
         return strings;
 
