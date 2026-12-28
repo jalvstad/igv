@@ -544,25 +544,48 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
          * @param description
          * @param kvalues
          */
+        private static boolean needsUrlDecode(String s) {
+            return s.indexOf('%') >= 0 || s.indexOf('+') >= 0;
+        }
+
         public void parseAttributes(String description, Map<String, String> kvalues) {
 
-            //List<String> kvPairs = StringUtils.breakQuotedString(description.trim(), ';');
-            String[] kvPairs = Globals.semicolonPattern.split(description.trim());
-            for (String kv : kvPairs) {
-                //int nValues = ParsingUtils.split(kv, tmp, '=');
-                //List<String> tmp = StringUtils.breakQuotedString(kv, '=');
-                String[] tmp = Globals.equalPattern.split(kv);
-                int nValues = tmp.length;
-                if (nValues > 0) {
-                    String key = tmp[0].trim();
-                    String value = ((nValues == 1) ? "" : tmp[1].trim());
+            int len = description.length();
+            int start = 0;
+            while (start < len && description.charAt(start) <= ' ') start++;
+            int end = len;
+            while (end > start && description.charAt(end - 1) <= ' ') end--;
 
-                    if (useUrlDecoding) {
-                        key = StringUtils.decodeURL(key);
-                        value = StringUtils.decodeURL(value);
-                    }
-                    kvalues.put(key, value);
+            int pos = start;
+            while (pos < end) {
+                int semi = description.indexOf(';', pos);
+                int pairEnd = (semi >= 0 && semi < end) ? semi : end;
+                int eq = description.indexOf('=', pos);
+
+                int kStart = pos;
+                int kEnd = (eq >= 0 && eq < pairEnd) ? eq : pairEnd;
+                while (kStart < kEnd && description.charAt(kStart) <= ' ') kStart++;
+                while (kEnd > kStart && description.charAt(kEnd - 1) <= ' ') kEnd--;
+
+                String key = description.substring(kStart, kEnd);
+                String value;
+                if (eq >= 0 && eq < pairEnd) {
+                    int vStart = eq + 1;
+                    int nextEq = description.indexOf('=', vStart);
+                    int vEnd = (nextEq >= 0 && nextEq < pairEnd) ? nextEq : pairEnd;
+                    while (vStart < vEnd && description.charAt(vStart) <= ' ') vStart++;
+                    while (vEnd > vStart && description.charAt(vEnd - 1) <= ' ') vEnd--;
+                    value = description.substring(vStart, vEnd);
+                } else {
+                    value = "";
                 }
+
+                if (useUrlDecoding) {
+                    if (needsUrlDecode(key)) key = StringUtils.decodeURL(key);
+                    if (needsUrlDecode(value)) value = StringUtils.decodeURL(value);
+                }
+                kvalues.put(key, value);
+                pos = pairEnd + 1;
             }
         }
 
