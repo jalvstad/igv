@@ -28,18 +28,19 @@ public class BarChartRenderer extends XYPlotRenderer {
      */
     @Override
     protected void drawDataPoint(Color graphColor, int dx, int pX, int baseY, int pY, LocusScore score, RenderContext context) {
+        drawDataPoint(context.getGraphic2DForColor(graphColor), graphColor, dx, pX, baseY, pY, score, context);
+    }
+
+    @Override
+    protected void drawDataPoint(Graphics2D g, Color graphColor, int dx, int pX, int baseY, int pY, LocusScore score, RenderContext context) {
         //if (pY != baseY) {
         if (dx <= 1) {
-            context.getGraphic2DForColor(graphColor).drawLine(pX, baseY, pX, pY);
+            g.drawLine(pX, baseY, pX, pY);
         } else {
-            //Graphics2D outlineContext = context.getGraphic2DForColor(Color.lightGray);
             if (pY > baseY) {
-                context.getGraphic2DForColor(graphColor).fillRect(pX, baseY, dx, pY - baseY);
-                //    outlineContext.drawRect(pX, baseY, dx, pY - baseY);
-
+                g.fillRect(pX, baseY, dx, pY - baseY);
             } else {
-                context.getGraphic2DForColor(graphColor).fillRect(pX, pY, dx, baseY - pY);
-                //    outlineContext.drawRect(pX, pY, dx, baseY - pY);
+                g.fillRect(pX, pY, dx, baseY - pY);
             }
         }
         //}

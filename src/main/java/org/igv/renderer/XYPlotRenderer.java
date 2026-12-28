@@ -28,6 +28,11 @@ public abstract class XYPlotRenderer extends DataRenderer {
 
     }
 
+    protected void drawDataPoint(Graphics2D g, Color graphColor, int dx, int pX, int baseY, int pY,
+                                 LocusScore score, RenderContext context) {
+        drawDataPoint(graphColor, dx, pX, baseY, pY, score, context);
+    }
+
     /**
      * Render the track in the given rectangle.
      *
@@ -76,6 +81,12 @@ public abstract class XYPlotRenderer extends DataRenderer {
             baseY = 2 * rect.y + rect.height - baseY;
         }
 
+        Graphics2D gPos = context.getGraphic2DForColor(posColor);
+        Graphics2D gNeg = null;
+        double rectMaxX = rect.getMaxX();
+        int rectY = rect.y;
+        int rectMaxY = rect.y + rect.height;
+
         for (LocusScore score : locusScores) {
 
             // Note -- don't cast these to an int until the range is checked.
@@ -84,7 +95,7 @@ public abstract class XYPlotRenderer extends DataRenderer {
             double dx = Math.ceil((Math.max(1, score.getEnd() - score.getStart())) / locScale) + 1;
             if ((pX + dx < 0)) {
                 continue;
-            } else if (pX > rect.getMaxX()) {
+            } else if (pX > rectMaxX) {
                 break;
             }
 
@@ -98,14 +109,20 @@ public abstract class XYPlotRenderer extends DataRenderer {
                 // Compute the pixel y location.  Clip to bounds of rectangle.
                 double dy = isLog ? Math.log10(dataY) - baseValue : (dataY - baseValue);
                 int pY = flipAxis ? baseY + (int) (dy * yScaleFactor) : baseY - (int) (dy * yScaleFactor);
-                if (pY < rect.y) {
-                    pY = rect.y;
-                } else if (pY > rect.y + rect.height) {
-                    pY = rect.y + rect.height;
+                if (pY < rectY) {
+                    pY = rectY;
+                } else if (pY > rectMaxY) {
+                    pY = rectMaxY;
                 }
 
-                Color color = (dataY >= baseValue) ? posColor : negColor;
-                drawDataPoint(color, (int) dx, (int) pX, baseY, pY, score, context);
+                if (dataY >= baseValue) {
+                    drawDataPoint(gPos, posColor, (int) dx, (int) pX, baseY, pY, score, context);
+                } else {
+                    if (gNeg == null) {
+                        gNeg = negColor.equals(posColor) ? gPos : context.getGraphic2DForColor(negColor);
+                    }
+                    drawDataPoint(gNeg, negColor, (int) dx, (int) pX, baseY, pY, score, context);
+                }
 
             }
         }
