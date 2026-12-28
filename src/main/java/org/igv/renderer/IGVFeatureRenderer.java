@@ -546,32 +546,35 @@ public class IGVFeatureRenderer extends FeatureRenderer {
         }
 
         Graphics2D g = (Graphics2D) g2D.create();
+        try {
 
+            // Draw the directional arrows on the feature
+            int sz = rowHeight < 5 ?  2 : 3;
+            sz = strand.equals(Strand.POSITIVE) ? -sz : sz;
+            final int asz = Math.abs(sz);
 
-        // Draw the directional arrows on the feature
-        int sz = rowHeight < 5 ?  2 : 3;
-        sz = strand.equals(Strand.POSITIVE) ? -sz : sz;
-        final int asz = Math.abs(sz);
+            /*
+             We draw arrows in a translated and rotated frame.
+             This is to deal with alternative splice
+             */
 
-        /*
-         We draw arrows in a translated and rotated frame.
-         This is to deal with alternative splice
-         */
+            int delta = startX < trackRectangle.x ? (int) ((trackRectangle.x - startX) % ARROW_SPACING) : 0;
+            startX = Math.max(startX, trackRectangle.x);
+            endX = Math.min(endX, trackRectangle.x + trackRectangle.width);
 
-        int delta = startX < trackRectangle.x ? (int) ((trackRectangle.x - startX) % ARROW_SPACING) : 0;
-        startX = Math.max(startX, trackRectangle.x);
-        endX = Math.min(endX, trackRectangle.x + trackRectangle.width);
+            int distance = endX - startX;
 
-        int distance = endX - startX;
+            g.translate(startX - delta, startY);
+            g.rotate(-angle);
+            double endXInFrame = distance / Math.cos(angle);
 
-        g.translate(startX - delta, startY);
-        g.rotate(-angle);
-        double endXInFrame = distance / Math.cos(angle);
+            for (int ii = ARROW_SPACING / 2; ii < endXInFrame; ii += ARROW_SPACING) {
 
-        for (int ii = ARROW_SPACING / 2; ii < endXInFrame; ii += ARROW_SPACING) {
-
-            g.drawLine(ii, 0, ii + sz, +asz);
-            g.drawLine(ii, 0, ii + sz, -asz);
+                g.drawLine(ii, 0, ii + sz, +asz);
+                g.drawLine(ii, 0, ii + sz, -asz);
+            }
+        } finally {
+            g.dispose();
         }
 
     }
