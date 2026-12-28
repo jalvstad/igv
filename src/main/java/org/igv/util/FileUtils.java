@@ -106,17 +106,16 @@ public class FileUtils {
             throw new IllegalArgumentException("Unrecognised dir separator '" + pathSeparator + "'");
         }
 
-        String[] base = normalizedBasePath.split(Pattern.quote(pathSeparator));
-        String[] target = normalizedTargetPath.split(Pattern.quote(pathSeparator));
+        char sep = pathSeparator.charAt(0);
+        String[] base = splitChar(normalizedBasePath, sep);
+        String[] target = splitChar(normalizedTargetPath, sep);
 
-        // First get all the common elements. Store them as a string,
-        // and also count how many of them there are.
-        StringBuffer common = new StringBuffer();
-
+        // First get all the common elements. Count how many there are and their total length.
+        int commonLen = 0;
         int commonIndex = 0;
         while (commonIndex < target.length && commonIndex < base.length
                 && target[commonIndex].equals(base[commonIndex])) {
-            common.append(target[commonIndex] + pathSeparator);
+            commonLen += target[commonIndex].length() + 1;
             commonIndex++;
         }
 
@@ -148,17 +147,41 @@ public class FileUtils {
             baseIsFile = false;
         }
 
-        StringBuffer relative = new StringBuffer();
-
+        int numDirsUp = 0;
         if (base.length != commonIndex) {
-            int numDirsUp = baseIsFile ? base.length - commonIndex - 1 : base.length - commonIndex;
+            numDirsUp = baseIsFile ? base.length - commonIndex - 1 : base.length - commonIndex;
+        }
+        int safeCommonLen = Math.min(commonLen, normalizedTargetPath.length());
+        StringBuilder relative = new StringBuilder(Math.max(16, numDirsUp * 3 + (normalizedTargetPath.length() - safeCommonLen)));
+        for (int i = 0; i < numDirsUp; i++) {
+            relative.append("..").append(sep);
+        }
+        relative.append(normalizedTargetPath, safeCommonLen, normalizedTargetPath.length());
+        return relative.toString();
+    }
 
-            for (int i = 0; i < numDirsUp; i++) {
-                relative.append(".." + pathSeparator);
+    private static String[] splitChar(String s, char delim) {
+        int end = s.length();
+        while (end > 0 && s.charAt(end - 1) == delim) {
+            end--;
+        }
+        int count = 1;
+        for (int i = 0; i < end; i++) {
+            if (s.charAt(i) == delim) {
+                count++;
             }
         }
-        relative.append(normalizedTargetPath.substring(common.length()));
-        return relative.toString();
+        String[] out = new String[count];
+        int start = 0;
+        int idx = 0;
+        for (int i = 0; i < end; i++) {
+            if (s.charAt(i) == delim) {
+                out[idx++] = s.substring(start, i);
+                start = i + 1;
+            }
+        }
+        out[idx] = s.substring(start, end);
+        return out;
     }
 
     static public String getPlatformIndependentPath(String path) {
