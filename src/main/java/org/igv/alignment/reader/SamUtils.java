@@ -85,8 +85,44 @@ public class SamUtils {
     }
 
     public static int getPaddedReferenceLength(String cigarString) {
-        return decodeCigar(cigarString).getPaddedReferenceLength();
-
+        if (SAMRecord.NO_ALIGNMENT_CIGAR.equals(cigarString)) {
+            return 0;
+        }
+        int total = 0;
+        int len = cigarString.length();
+        for (int i = 0; i < len; ++i) {
+            char ch = cigarString.charAt(i);
+            if (ch < '0' || ch > '9') {
+                throw new IllegalArgumentException("Malformed CIGAR string: " + cigarString);
+            }
+            int opLen = ch - '0';
+            for (++i; i < len; ++i) {
+                ch = cigarString.charAt(i);
+                if (ch < '0' || ch > '9') break;
+                opLen = (opLen * 10) + (ch - '0');
+            }
+            if (i >= len) {
+                throw new IllegalArgumentException("Malformed CIGAR string: " + cigarString);
+            }
+            switch (cigarString.charAt(i)) {
+                case 'M':
+                case 'D':
+                case 'N':
+                case 'P':
+                case '=':
+                case 'X':
+                    total += opLen;
+                    break;
+                case 'I':
+                case 'S':
+                case 'H':
+                    break;
+                default:
+                    // Validate via htsjdk for any unexpected operator
+                    return decodeCigar(cigarString).getPaddedReferenceLength();
+            }
+        }
+        return total;
     }
 
     /**
