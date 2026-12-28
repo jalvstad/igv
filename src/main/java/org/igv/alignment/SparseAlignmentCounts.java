@@ -338,7 +338,7 @@ public class SparseAlignmentCounts extends BaseAlignmentCounts {
         int start = block.getStart();
         ByteSubarray bases = block.getBases();
         // NOTE:  the direct access block.qualities is intentional,  profiling reveals this to be a critical bottleneck
-        ByteSubarray qualities = ((AlignmentBlockImpl) block).qualities;
+        ByteSubarray qualities = block.getQualities();
         if (bases != null) {
             for (int i = 0; i < bases.length; i++) {
                 int pos = start + i;

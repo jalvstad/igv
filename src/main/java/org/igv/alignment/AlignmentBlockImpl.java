@@ -5,6 +5,8 @@ public class AlignmentBlockImpl implements AlignmentBlock {
     private static ByteSubarray EMPTY_ARRAY = new ByteSubarray(new byte[0], 0, 0, (byte) 0);
     private int start;
     private int offset;
+    private final byte[] basesArr;
+    private final byte[] qualsArr;
     private ByteSubarray bases;
     private int basesLength = -1;
     public ByteSubarray qualities;
@@ -23,11 +25,13 @@ public class AlignmentBlockImpl implements AlignmentBlock {
 
         this.start = start;
         this.offset = offset;
-        this.bases = bases.length == 0 ? EMPTY_ARRAY :new ByteSubarray(bases, offset, nBases, (byte) '?');
+        this.basesArr = bases;
+        this.qualsArr = qualities;
+        this.bases = bases.length == 0 ? EMPTY_ARRAY : null;
         this.basesLength = nBases;
 
         // qualities are optional in a SAMRecord, we might get null or an array of zero
-        this.qualities = qualities == null || qualities.length == 0 ? EMPTY_ARRAY :  new ByteSubarray(qualities, offset, nBases, (byte) 126);
+        this.qualities = (qualities == null || qualities.length == 0) ? EMPTY_ARRAY : null;
         this.cigarOperator = cigarOperator;
 
         this.indexOnRead = offset;
@@ -77,7 +81,14 @@ public class AlignmentBlockImpl implements AlignmentBlock {
 
     @Override
     public byte getBase(int offset) {
-        return bases != null && offset < bases.length ? bases.getByte(offset) : 0;
+        if (basesArr.length == 0 || offset >= basesLength) {
+            return 0;
+        }
+        if (offset < 0) {
+            throw new IndexOutOfBoundsException("Index out of bounds: " + offset);
+        }
+        int i = this.offset + offset;
+        return i < basesArr.length ? basesArr[i] : (byte) '?';
     }
 
     /**
@@ -87,7 +98,10 @@ public class AlignmentBlockImpl implements AlignmentBlock {
      */
     @Override
     public ByteSubarray getBases() {
-        return bases == null ? EMPTY_ARRAY : bases;
+        if (bases == null) {
+            bases = basesArr.length == 0 ? EMPTY_ARRAY : new ByteSubarray(basesArr, offset, basesLength, (byte) '?');
+        }
+        return bases;
     }
 
     @Override
@@ -97,22 +111,39 @@ public class AlignmentBlockImpl implements AlignmentBlock {
 
     @Override
     public boolean hasQualities() {
-        return qualities != null && qualities.length > 0;
+        return qualsArr != null && qualsArr.length > 0 && basesLength > 0;
     }
 
     @Override
     public byte getQuality(int offset) {
-        return (qualities == null || offset >= qualities.length) ? (byte) 126 : qualities.getByte(offset);
+        if (qualsArr == null || qualsArr.length == 0 || offset >= basesLength) {
+            return (byte) 126;
+        }
+        if (offset < 0) {
+            throw new IndexOutOfBoundsException("Index out of bounds: " + offset);
+        }
+        int i = this.offset + offset;
+        return i < qualsArr.length ? qualsArr[i] : (byte) 126;
     }
 
     @Override
     public Byte getActualQuality(int offset) {
-        return (qualities == null || offset >= qualities.length) ? null : qualities.getByte(offset);
+        if (qualsArr == null || qualsArr.length == 0 || offset >= basesLength) {
+            return null;
+        }
+        if (offset < 0) {
+            throw new IndexOutOfBoundsException("Index out of bounds: " + offset);
+        }
+        int i = this.offset + offset;
+        return i < qualsArr.length ? qualsArr[i] : (byte) 126;
     }
 
     @Override
     public ByteSubarray getQualities() {
-        return qualities == null ? EMPTY_ARRAY : qualities;
+        if (qualities == null) {
+            qualities = (qualsArr == null || qualsArr.length == 0) ? EMPTY_ARRAY : new ByteSubarray(qualsArr, offset, basesLength, (byte) 126);
+        }
+        return qualities;
     }
 
     @Override
