@@ -62,17 +62,21 @@ public class BufferedByteWriter {
         buffer.write(b, off, len);
     }
 
+    private final byte[] scratch = new byte[8];
+
     public void putInt(int v) throws IOException {
-        buffer.write((v >>> 0) & 0xFF);
-        buffer.write((v >>> 8) & 0xFF);
-        buffer.write((v >>> 16) & 0xFF);
-        buffer.write((v >>> 24) & 0xFF);
+        scratch[0] = (byte) v;
+        scratch[1] = (byte) (v >>> 8);
+        scratch[2] = (byte) (v >>> 16);
+        scratch[3] = (byte) (v >>> 24);
+        buffer.write(scratch, 0, 4);
     }
 
 
     public void putShort(short v) throws IOException {
-        buffer.write((v >>> 0) & 0xFF);
-        buffer.write((v >>> 8) & 0xFF);
+        scratch[0] = (byte) v;
+        scratch[1] = (byte) (v >>> 8);
+        buffer.write(scratch, 0, 2);
     }
 
 
@@ -97,14 +101,15 @@ public class BufferedByteWriter {
      * @see java.io.FilterOutputStream#out
      */
     public void putLong(long v) throws IOException {
-        buffer.write((byte) (v >>> 0));
-        buffer.write((byte) (v >>> 8));
-        buffer.write((byte) (v >>> 16));
-        buffer.write((byte) (v >>> 24));
-        buffer.write((byte) (v >>> 32));
-        buffer.write((byte) (v >>> 40));
-        buffer.write((byte) (v >>> 48));
-        buffer.write((byte) (v >>> 56));
+        scratch[0] = (byte) v;
+        scratch[1] = (byte) (v >>> 8);
+        scratch[2] = (byte) (v >>> 16);
+        scratch[3] = (byte) (v >>> 24);
+        scratch[4] = (byte) (v >>> 32);
+        scratch[5] = (byte) (v >>> 40);
+        scratch[6] = (byte) (v >>> 48);
+        scratch[7] = (byte) (v >>> 56);
+        buffer.write(scratch, 0, 8);
     }
 
 
