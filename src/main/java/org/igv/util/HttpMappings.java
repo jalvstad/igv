@@ -81,6 +81,10 @@ public class HttpMappings {
             return cached;
         }
 
+        if (urlString.startsWith("http://127.0.0.1") || urlString.startsWith("http://localhost")) {
+            return urlString;
+        }
+
         // checkStaticMappings below reassigns urlString -- the cache must be keyed on the url the caller asked for
         final String requestedURL = urlString;
 
