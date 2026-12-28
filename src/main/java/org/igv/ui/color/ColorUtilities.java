@@ -434,12 +434,14 @@ public class ColorUtilities {
         }
     }
 
-    public static synchronized Color getGrayscaleColor(int gray) {
+    private static final Color[] GRAYSCALE_COLORS = new Color[256];
+
+    public static Color getGrayscaleColor(int gray) {
         gray = Math.max(0, Math.min(255, gray));
-        Color c = grayscaleColors.get(gray);
+        Color c = GRAYSCALE_COLORS[gray];
         if (c == null) {
             c = new Color(gray, gray, gray);
-            grayscaleColors.put(gray, c);
+            GRAYSCALE_COLORS[gray] = c;
         }
         return c;
     }
