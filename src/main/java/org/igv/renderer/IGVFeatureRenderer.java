@@ -282,14 +282,12 @@ public class IGVFeatureRenderer extends FeatureRenderer {
     private void drawFeatureBlock(int pixelStart, int pixelEnd, int pixelThickStart, int pixelThickEnd,
                                   int yOffset, Graphics2D g) {
 
-        Graphics2D g2D = (Graphics2D) g.create();
-
         if (pixelThickStart > pixelStart) {
-            g2D.fillRect(pixelStart, yOffset - (thinBlockHeight) / 2,
+            g.fillRect(pixelStart, yOffset - (thinBlockHeight) / 2,
                     Math.max(1, pixelThickStart - pixelStart), (thinBlockHeight));
         }
         if (pixelThickEnd > 0 && pixelThickEnd < pixelEnd) {
-            g2D.fillRect(pixelThickEnd, yOffset - (thinBlockHeight) / 2,
+            g.fillRect(pixelThickEnd, yOffset - (thinBlockHeight) / 2,
                     Math.max(1, pixelEnd - pixelThickEnd), (thinBlockHeight));
         }
 
@@ -297,10 +295,8 @@ public class IGVFeatureRenderer extends FeatureRenderer {
         // If there is room create a small visual gap in case of adjacent features
         if (width > 5) width--;
         if (width > 10) pixelThickStart++;
-        g2D.fillRect(pixelThickStart, yOffset - (blockHeight - 4) / 2,
+        g.fillRect(pixelThickStart, yOffset - (blockHeight - 4) / 2,
                 width, (blockHeight - 4));
-
-        g2D.dispose();
     }
 
     final private void drawConnectingLine(int startX, int startY, int endX, int endY, Strand strand, Graphics2D g) {
