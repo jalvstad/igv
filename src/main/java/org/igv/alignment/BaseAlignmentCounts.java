@@ -142,7 +142,11 @@ abstract public class BaseAlignmentCounts implements AlignmentCounts {
             if (gaps != null) {
                 for (Gap gap : gaps) {
                     if (gap.getType() == SAMAlignment.DELETION) {
-                        for (int pos = gap.getStart(); pos < gap.getStart() + gap.getnBases(); pos++) {
+                        int gStart = gap.getStart();
+                        int gEnd = gStart + gap.getnBases();
+                        int pStart = Math.max(start, gStart);
+                        int pEnd = Math.min(end, gEnd);
+                        for (int pos = pStart; pos < pEnd; pos++) {
                             incrementDeletion(pos, isNegativeStrand);
                         }
                     }
