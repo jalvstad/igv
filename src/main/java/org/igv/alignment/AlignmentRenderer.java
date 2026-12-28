@@ -1399,7 +1399,7 @@ public class AlignmentRenderer {
                                     ctable = defaultTagColors;
                                 }
 
-                                tagValueColors.put(group, ctable);
+                                tagValueColors.put(ctableKey, ctable);
                             }
                         }
 
