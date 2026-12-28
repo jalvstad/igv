@@ -43,6 +43,8 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
     private static Logger log = LogManager.getLogger(GFFCodec.class);
 
 
+    private static final String[] COLOR_NAMES = new String[]{"color", "Color", "colour", "Colour"};
+
     HashSet<String> ignoredTypes = new HashSet();
     private TrackProperties trackProperties = null;
     private CI.CIHashSet featuresToHide = new CI.CIHashSet();
@@ -267,10 +269,10 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
         f.setParentIds(parentIds);
         f.setAttributes(attributes);
 
-        String[] colorNames = new String[]{"color", "Color", "colour", "Colour"};
-        for (String colorName : colorNames) {
-            if (attributes.containsKey(colorName)) {
-                f.setColor(ColorUtilities.stringToColor(attributes.get(colorName)));
+        for (String colorName : COLOR_NAMES) {
+            String colorValue = attributes.get(colorName);
+            if (colorValue != null) {
+                f.setColor(ColorUtilities.stringToColor(colorValue));
                 break;
             }
         }
