@@ -118,13 +118,53 @@ public class REPMaskCodec extends AsciiFeatureCodec<BasicFeature> {
         return new BasicFeature(chr, start, end);
     }
 
+    private static String[] splitTabOrSpaces(String line) {
+        int len = line.length();
+        int count = 1;
+        for (int i = 0; i < len; ) {
+            char c = line.charAt(i);
+            if (c == '\t') {
+                count++;
+                i++;
+            } else if (c == ' ') {
+                count++;
+                i++;
+                while (i < len && line.charAt(i) == ' ') i++;
+            } else {
+                i++;
+            }
+        }
+        String[] result = new String[count];
+        int idx = 0;
+        int start = 0;
+        for (int i = 0; i < len; ) {
+            char c = line.charAt(i);
+            if (c == '\t') {
+                result[idx++] = line.substring(start, i);
+                i++;
+                start = i;
+            } else if (c == ' ') {
+                result[idx++] = line.substring(start, i);
+                i++;
+                while (i < len && line.charAt(i) == ' ') i++;
+                start = i;
+            } else {
+                i++;
+            }
+        }
+        result[idx] = line.substring(start, len);
+        int end = result.length;
+        while (end > 0 && result[end - 1].isEmpty()) end--;
+        return end == result.length ? result : java.util.Arrays.copyOf(result, end);
+    }
+
     public BasicFeature decode(String nextLine) {
 
-        if (nextLine.trim().length() == 0 || nextLine.startsWith("#")) {
+        if (nextLine.isBlank() || nextLine.startsWith("#")) {
             return null;
         }
 
-        String[] tokens = Globals.singleTabMultiSpacePattern.split(nextLine);
+        String[] tokens = splitTabOrSpaces(nextLine);
         int tokenCount = tokens.length;
 
         if (tokenCount < 15) {
@@ -137,8 +177,16 @@ public class REPMaskCodec extends AsciiFeatureCodec<BasicFeature> {
         BasicFeature feature = new BasicFeature(chr, start, end);
         feature.setRepresentation(nextLine);
 
-        String strandString = tokens[3].trim();
-        char strand = (strandString.length() == 0) ? ' ' : strandString.charAt(0);
+        String strandString = tokens[3];
+        int sLen = strandString.length();
+        char strand;
+        if (sLen == 0) {
+            strand = ' ';
+        } else {
+            int s = 0;
+            while (s < sLen && strandString.charAt(s) <= ' ') s++;
+            strand = (s < sLen) ? strandString.charAt(s) : ' ';
+        }
         if (strand == '-') {
             feature.setStrand(Strand.NEGATIVE);
         } else if (strand == '+') {
