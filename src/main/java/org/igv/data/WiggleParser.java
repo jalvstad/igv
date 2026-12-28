@@ -144,7 +144,13 @@ public class WiggleParser {
             while ((nextLine = reader.readLine()) != null) {
                 lineNumber++;
 
-                if (nextLine.startsWith("#") || nextLine.startsWith("data") || nextLine.startsWith("browser") || nextLine.trim().length() == 0) {
+                if (nextLine.isEmpty()) {
+                    continue;
+                }
+                char c0 = nextLine.charAt(0);
+                if (c0 == '#' || (c0 == 'd' && nextLine.startsWith("data")) ||
+                        (c0 == 'b' && nextLine.startsWith("browser")) ||
+                        (c0 <= ' ' && nextLine.isBlank())) {
                     continue;
                     // Skip
                 }
