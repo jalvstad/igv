@@ -112,7 +112,7 @@ public class AlignmentInterval extends Locus {
         Comparator<Row> rowComparator = option.getComparator(center, referenceBase, tag, invertSort);
 
         synchronized (packedAlignments) {
-            for (List<Row> alignmentRows : new ArrayList<>(packedAlignments.values())) {
+            for (List<Row> alignmentRows : packedAlignments.values()) {
                 alignmentRows.sort(rowComparator);
             }
         }
