@@ -121,41 +121,45 @@ public class DynSeqRenderer extends XYPlotRenderer {
         g2.dispose();
     }
 
+    private static final Map<String, java.awt.geom.Path2D.Double> parsedPaths = new HashMap<>();
+    private static final java.util.regex.Pattern SVG_CMD_PATTERN = java.util.regex.Pattern.compile("[MLC][^MLC]*");
+    private static final java.util.regex.Pattern SVG_SEP_PATTERN = java.util.regex.Pattern.compile("[\\s,]+");
+
     private void drawSVGPath(Graphics2D ctx, String pathString, int x, int y, int width, int height) {
-        // Parse SVG path string and draw it scaled to the given dimensions
-        // Path is defined in 100x100 coordinate system
-        double scaleX = width / 100.0;
-        double scaleY = height / 100.0;
+        java.awt.geom.Path2D.Double path = parsedPaths.computeIfAbsent(pathString, DynSeqRenderer::parseSVGPath);
+        java.awt.geom.AffineTransform saved = ctx.getTransform();
+        ctx.translate(x, y);
+        ctx.scale(width / 100.0, height / 100.0);
+        ctx.fill(path);
+        ctx.setTransform(saved);
+    }
 
-        // Enhanced SVG path parser for M (move), L (line), and C (cubic Bézier curve) commands
-        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("[MLC][^MLC]*");
-        java.util.regex.Matcher matcher = pattern.matcher(pathString);
-
+    private static java.awt.geom.Path2D.Double parseSVGPath(String pathString) {
+        java.util.regex.Matcher matcher = SVG_CMD_PATTERN.matcher(pathString);
         java.awt.geom.Path2D.Double path = new java.awt.geom.Path2D.Double();
 
         while (matcher.find()) {
             String command = matcher.group();
             char type = command.charAt(0);
-            String[] coordStrs = command.substring(1).trim().split("[\\s,]+");
+            String[] coordStrs = SVG_SEP_PATTERN.split(command.substring(1).trim());
             double[] coords = new double[coordStrs.length];
             for (int i = 0; i < coordStrs.length; i++) {
                 coords[i] = Double.parseDouble(coordStrs[i]);
             }
 
             if (type == 'M' && coords.length >= 2) {
-                path.moveTo(x + coords[0] * scaleX, y + coords[1] * scaleY);
+                path.moveTo(coords[0], coords[1]);
             } else if (type == 'L' && coords.length >= 2) {
-                path.lineTo(x + coords[0] * scaleX, y + coords[1] * scaleY);
+                path.lineTo(coords[0], coords[1]);
             } else if (type == 'C' && coords.length >= 6) {
                 path.curveTo(
-                        x + coords[0] * scaleX, y + coords[1] * scaleY, // control point 1
-                        x + coords[2] * scaleX, y + coords[3] * scaleY, // control point 2
-                        x + coords[4] * scaleX, y + coords[5] * scaleY  // end point
+                        coords[0], coords[1],
+                        coords[2], coords[3],
+                        coords[4], coords[5]
                 );
             }
         }
-
-        ctx.fill(path);
+        return path;
     }
 
 
