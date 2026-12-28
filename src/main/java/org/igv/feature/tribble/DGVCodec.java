@@ -81,12 +81,16 @@ public class DGVCodec extends UCSCCodec<IGVFeature>  {
 
         BasicFeature feature = new BasicFeature(chr, start, end);
 
-        String name = tokens[3].replaceAll("\"", "");
+        String name = tokens[3];
+        if (name.indexOf('"') >= 0) {
+            name = name.replace("\"", "");
+        }
         feature.setName(name);
         feature.setIdentifier(name);
 
         String colorString = tokens[4];
-        if (colorString.trim().length() > 0 && !colorString.equals(".")) {
+        int cLen = colorString.length();
+        if (cLen > 0 && !(cLen == 1 && colorString.charAt(0) == '.') && !colorString.isBlank()) {
             feature.setColor(ColorUtilities.stringToColor(colorString));
         }
 
@@ -117,7 +121,7 @@ samples	IS30771,IS39243,IS41043	longblob	 	Sample IDs if available
     @Override
     public BasicFeature decode(String nextLine) {
 
-        if (nextLine.trim().length() == 0) {
+        if (nextLine.isBlank()) {
             return null;
         }
 
@@ -126,9 +130,33 @@ samples	IS30771,IS39243,IS41043	longblob	 	Sample IDs if available
             return null;
         }
 
-        String[] tokens = Globals.tabPattern.split(nextLine);
+        String[] tokens = splitTab(nextLine);
 
         return decode(tokens);
+    }
+
+    private static String[] splitTab(String line) {
+        int end = line.length();
+        while (end > 0 && line.charAt(end - 1) == '\t') {
+            end--;
+        }
+        int count = 1;
+        for (int i = 0; i < end; i++) {
+            if (line.charAt(i) == '\t') {
+                count++;
+            }
+        }
+        String[] tokens = new String[count];
+        int start = 0;
+        int idx = 0;
+        for (int i = 0; i < end; i++) {
+            if (line.charAt(i) == '\t') {
+                tokens[idx++] = line.substring(start, i);
+                start = i + 1;
+            }
+        }
+        tokens[idx] = line.substring(start, end);
+        return tokens;
     }
 
 
