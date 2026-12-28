@@ -16,6 +16,9 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
     private final Map<Byte, int[]> posCounts;
     private final Map<Byte, int[]> negCounts;
     private final Map<Byte, int[]> qualities;
+    private final int[][] posCountsTable = new int[256][];
+    private final int[][] negCountsTable = new int[256][];
+    private final int[][] qualitiesTable = new int[256][];
 
     // counts
     int nPts;
@@ -43,9 +46,15 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
         negCounts = new HashMap<>();
         qualities = new HashMap<>();
         for (byte nt : nucleotides) {
-            posCounts.put(nt, new int[nPts]);
-            negCounts.put(nt, new int[nPts]);
-            qualities.put(nt, new int[nPts]);
+            int[] pc = new int[nPts];
+            int[] nc = new int[nPts];
+            int[] qc = new int[nPts];
+            posCounts.put(nt, pc);
+            negCounts.put(nt, nc);
+            qualities.put(nt, qc);
+            posCountsTable[nt & 0xFF] = pc;
+            negCountsTable[nt & 0xFF] = nc;
+            qualitiesTable[nt & 0xFF] = qc;
         }
         posTotal = new int[nPts];
         negTotal = new int[nPts];
@@ -269,22 +278,32 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
         int offset = pos - start;
         if (offset >= 0 && offset < nPts) {
             b = toUpperCase(b);
-            if (!nucleotides.contains(b)) {
+            int idx = b & 0xFF;
+            int[] pc = posCountsTable[idx];
+            int[] nc = negCountsTable[idx];
+            int[] qc = qualitiesTable[idx];
+            if (pc == null) {
                 nucleotides.add(b);
-                posCounts.put(b, new int[nPts]);
-                negCounts.put(b, new int[nPts]);
-                qualities.put(b, new int[nPts]);
+                pc = new int[nPts];
+                nc = new int[nPts];
+                qc = new int[nPts];
+                posCounts.put(b, pc);
+                negCounts.put(b, nc);
+                qualities.put(b, qc);
+                posCountsTable[idx] = pc;
+                negCountsTable[idx] = nc;
+                qualitiesTable[idx] = qc;
             }
             if (isNegativeStrand) {
-                negCounts.get(b)[offset] = negCounts.get(b)[offset] + 1;
-                negTotal[offset] = negTotal[offset] + 1;
+                nc[offset]++;
+                negTotal[offset]++;
             } else {
-                posCounts.get(b)[offset] = posCounts.get(b)[offset] + 1;
-                posTotal[offset] = posTotal[offset] + 1;
+                pc[offset]++;
+                posTotal[offset]++;
             }
-            qualities.get(b)[offset] = qualities.get(b)[offset] + q;
+            qc[offset] += q;
 
-            totalQ[offset] = totalQ[offset] + q;
+            totalQ[offset] += q;
 
             int tmp = posTotal[offset] + negTotal[offset];
             int maxCountInt = offset / MAX_COUNT_INTERVAL;
