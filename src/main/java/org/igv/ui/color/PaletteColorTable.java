@@ -68,16 +68,15 @@ public class PaletteColorTable implements ColorTable {
 
 
     public String getMapAsString() {
-        StringBuffer buf = new StringBuffer();
+        StringBuilder buf = new StringBuilder(colorMap.size() * 20);
         boolean firstEntry = true;
         for (Map.Entry<String, Color> entry : colorMap.entrySet()) {
             if (!firstEntry) {
-                buf.append(";");
+                buf.append(';');
             }
-            String cs = ColorUtilities.colorToString(entry.getValue());
-            buf.append(entry.getKey());
-            buf.append("=");
-            buf.append(cs);
+            Color c = entry.getValue();
+            buf.append(entry.getKey()).append('=')
+                    .append(c.getRed()).append(',').append(c.getGreen()).append(',').append(c.getBlue());
             firstEntry = false;
         }
         return buf.toString();
@@ -87,10 +86,19 @@ public class PaletteColorTable implements ColorTable {
 
         if (string == null || string.isEmpty()) return;
         colorMap.clear();
-        String[] tokens = Globals.semicolonPattern.split(string);
-        for (String t : tokens) {
-            String[] kv = Globals.equalPattern.split(t);
-            colorMap.put(kv[0], ColorUtilities.stringToColor(kv[1]));
+        int len = string.length();
+        int pos = 0;
+        while (pos < len) {
+            int semi = string.indexOf(';', pos);
+            int end = (semi >= 0) ? semi : len;
+            int eq = string.indexOf('=', pos);
+            if (eq >= pos && eq < end) {
+                colorMap.put(string.substring(pos, eq), ColorUtilities.stringToColor(string.substring(eq + 1, end)));
+            }
+            if (semi < 0) {
+                break;
+            }
+            pos = semi + 1;
         }
     }
 
