@@ -358,23 +358,63 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
 
         public void parseAttributes(String description, Map<String, String> kvalues) {
 
-            List<String> kvPairs = StringUtils.breakQuotedString(description.trim(), ';');
-            for (String kv : kvPairs) {
-                char delim = ' ';
-                int sep = kv.indexOf(delim);
-                if (sep < 0 || sep == kv.length() - 1) {
-                    int eq = kv.indexOf('=');
-                    if (eq >= 0 && eq < kv.length() - 1) {
-                        delim = '=';
-                        sep = eq;
-                    } else {
-                        continue;
+            int len = description.length();
+            int start = 0;
+            while (start < len && description.charAt(start) <= ' ') start++;
+            int end = len;
+            while (end > start && description.charAt(end - 1) <= ' ') end--;
+
+            int pos = start;
+            while (pos < end) {
+                boolean inQuotes = false;
+                int pairEnd = pos;
+                while (pairEnd < end) {
+                    char c = description.charAt(pairEnd);
+                    if (c == '"') {
+                        inQuotes = !inQuotes;
+                    } else if (c == ';' && !inQuotes) {
+                        break;
                     }
+                    pairEnd++;
                 }
-                int nextSep = kv.indexOf(delim, sep + 1);
-                String rawKey = kv.substring(0, sep).trim();
-                String rawVal = (nextSep >= 0 ? kv.substring(sep + 1, nextSep) : kv.substring(sep + 1)).trim();
-                kvalues.put(stripQuotes(rawKey), stripQuotes(rawVal));
+
+                // Trim leading whitespace of pair (matching breakQuotedString behavior for non-empty tokens)
+                int pStart = pos;
+                int pEnd = pairEnd;
+                while (pStart < pEnd && description.charAt(pStart) <= ' ') pStart++;
+                while (pEnd > pStart && description.charAt(pEnd - 1) <= ' ') pEnd--;
+
+                if (pEnd > pStart) {
+                    char delim = ' ';
+                    int sep = description.indexOf(delim, pStart);
+                    if (sep < 0 || sep >= pEnd - 1) {
+                        int eq = description.indexOf('=', pStart);
+                        if (eq >= 0 && eq < pEnd - 1) {
+                            delim = '=';
+                            sep = eq;
+                        } else {
+                            pos = pairEnd + 1;
+                            continue;
+                        }
+                    }
+                    int nextSep = description.indexOf(delim, sep + 1);
+                    int valEnd = (nextSep >= 0 && nextSep < pEnd) ? nextSep : pEnd;
+
+                    int kStart = pStart;
+                    int kEnd = sep;
+                    while (kStart < kEnd && description.charAt(kStart) <= ' ') kStart++;
+                    while (kEnd > kStart && description.charAt(kEnd - 1) <= ' ') kEnd--;
+
+                    int vStart = sep + 1;
+                    int vEnd = valEnd;
+                    while (vStart < vEnd && description.charAt(vStart) <= ' ') vStart++;
+                    while (vEnd > vStart && description.charAt(vEnd - 1) <= ' ') vEnd--;
+
+                    String rawKey = description.substring(kStart, kEnd);
+                    String rawVal = description.substring(vStart, vEnd);
+                    kvalues.put(stripQuotes(rawKey), stripQuotes(rawVal));
+                }
+                pos = pairEnd + 1;
             }
         }
 
