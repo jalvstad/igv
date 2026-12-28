@@ -232,7 +232,7 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
 
         String attributeString = lastTab >= 0 ? line.substring(t7 + 1, lastTab) : line.substring(t7 + 1);
 
-        Map<String, String> attributes = new LinkedHashMap<>();
+        Map<String, String> attributes = new LinkedHashMap<>(8);
 
         helper.parseAttributes(attributeString, attributes);
 
