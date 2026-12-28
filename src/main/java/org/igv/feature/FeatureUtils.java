@@ -154,10 +154,40 @@ public class FeatureUtils {
      * starting position, followed by the shortest feature.
      */
     public static Feature getFeatureClosest(double position, List<? extends Feature> features) {
-        final Comparator<Feature> closestComparator = Comparator.comparing((Feature f) -> getDistance((int) position, f)) //overlaps or not
-                .thenComparing(f -> Math.abs(position - f.getStart()))
-                .thenComparing(Feature::getLengthOnReference);
-        return Collections.min(features, closestComparator);
+        int size = features.size();
+        if (size == 0) {
+            throw new NoSuchElementException();
+        }
+        int intPos = (int) position;
+        Feature best = features.get(0);
+        int bestDist = getDistance(intPos, best);
+        double bestStartDist = Math.abs(position - best.getStart());
+        int bestLen = best.getLengthOnReference();
+
+        for (int i = 1; i < size; i++) {
+            Feature f = features.get(i);
+            int dist = getDistance(intPos, f);
+            if (dist < bestDist) {
+                best = f;
+                bestDist = dist;
+                bestStartDist = Math.abs(position - f.getStart());
+                bestLen = f.getLengthOnReference();
+            } else if (dist == bestDist) {
+                double startDist = Math.abs(position - f.getStart());
+                if (startDist < bestStartDist) {
+                    best = f;
+                    bestStartDist = startDist;
+                    bestLen = f.getLengthOnReference();
+                } else if (Double.compare(startDist, bestStartDist) == 0) {
+                    int len = f.getLengthOnReference();
+                    if (len < bestLen) {
+                        best = f;
+                        bestLen = len;
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     private static int getDistance(final int position, final Feature f) {
