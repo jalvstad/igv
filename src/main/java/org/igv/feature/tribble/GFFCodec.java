@@ -392,8 +392,9 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
 
             if (attributes.size() > 0) {
                 for (String possName : possParentNames) {
-                    if (attributes.containsKey(possName)) {
-                        String parent = attributes.get(possName).trim();
+                    String parentVal = attributes.get(possName);
+                    if (parentVal != null) {
+                        String parent = parentVal.trim();
                         if (parent.length() > 0) {
                             return new String[]{parent};
                         }
@@ -403,6 +404,7 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
             return null;
         }
 
+        private final Map<String, String> typeIdKeyCache = new HashMap<>();
 
         public String getID(Map<String, String> attributes, String type) {
 
@@ -413,15 +415,17 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
             }
 
             // Try <type>_id convention
-            id = attributes.get(type + "_id");
+            String typeIdKey = typeIdKeyCache.computeIfAbsent(type, t -> t + "_id");
+            id = attributes.get(typeIdKey);
             if (id != null && id.length() > 0) {
                 return id;
             }
 
 
             for (String nf : idFields) {
-                if (attributes.containsKey(nf)) {
-                    String tmp = attributes.get(nf).trim();
+                String val = attributes.get(nf);
+                if (val != null) {
+                    String tmp = val.trim();
                     if (tmp.length() > 0) return tmp;
                 }
             }
@@ -438,8 +442,9 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
 
             if (attributes.size() > 0 && nameFields != null) {
                 for (String nf : nameFields) {
-                    if (attributes.containsKey(nf)) {
-                        return attributes.get(nf);
+                    String val = attributes.get(nf);
+                    if (val != null) {
+                        return val;
                     }
                 }
             }
