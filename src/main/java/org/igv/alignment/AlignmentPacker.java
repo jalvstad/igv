@@ -653,12 +653,11 @@ public class AlignmentPacker {
 
         Range range;
         boolean finished = false;
-        List<Integer> keys;
-        final HashMap<Integer, PriorityQueue<Alignment>> buckets;
+        final TreeMap<Integer, PriorityQueue<Alignment>> buckets;
 
         SparseBucketCollection(Range range) {
             this.range = range;
-            this.buckets = new HashMap(1000);
+            this.buckets = new TreeMap<>();
         }
 
         public void set(int idx, PriorityQueue<Alignment> bucket) {
@@ -677,7 +676,7 @@ public class AlignmentPacker {
         }
 
         /**
-         * Return the next occupied bucket at or after after bucketNumber.
+         * Return the next occupied bucket at or after bucketNumber.
          *
          * @param bucketNumber -- the hash bucket index for the alignments, essential the position relative to the start
          *                     of this packing interval
@@ -685,54 +684,33 @@ public class AlignmentPacker {
          */
         public PriorityQueue<Alignment> getNextBucket(int bucketNumber, Collection<Integer> emptyBuckets) {
 
-            PriorityQueue<Alignment> bucket = null;
-            int min = 0;
-            int max = keys.size() - 1;
-
-            // Get close to the right index, rather than scan from the beginning
-            while ((max - min) > 5) {
-                int mid = (max + min) / 2;
-                Integer key = keys.get(mid);
-                if (key > bucketNumber) {
-                    max = mid;
+            int key = bucketNumber;
+            while (true) {
+                Map.Entry<Integer, PriorityQueue<Alignment>> entry = buckets.ceilingEntry(key);
+                if (entry == null) {
+                    return null;
+                }
+                PriorityQueue<Alignment> bucket = entry.getValue();
+                if (bucket.isEmpty()) {
+                    emptyBuckets.add(entry.getKey());
+                    key = entry.getKey() + 1;
                 } else {
-                    min = mid;
+                    return bucket;
                 }
             }
-
-            // Now march from min to max until we cross bucketNumber
-            for (int i = min; i < keys.size(); i++) {
-                Integer key = keys.get(i);
-                if (key >= bucketNumber) {
-                    bucket = buckets.get(key);
-                    if (bucket.isEmpty()) {
-                        emptyBuckets.add(key);
-                        bucket = null;
-                    } else {
-                        return bucket;
-                    }
-                }
-            }
-            return null;     // No bucket found
         }
 
         public void removeBuckets(Collection<Integer> emptyBuckets) {
-
             if (emptyBuckets.isEmpty()) {
                 return;
             }
-
             for (Integer i : emptyBuckets) {
                 buckets.remove(i);
             }
-            keys = new ArrayList<Integer>(buckets.keySet());
-            Collections.sort(keys);
         }
 
         public void finishedAdding() {
             finished = true;
-            keys = new ArrayList<Integer>(buckets.keySet());
-            Collections.sort(keys);
         }
 
         public int getBucketCount() {
