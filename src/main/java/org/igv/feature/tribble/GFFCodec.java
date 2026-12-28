@@ -366,8 +366,20 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
                 int nextSep = kv.indexOf(delim, sep + 1);
                 String rawKey = kv.substring(0, sep).trim();
                 String rawVal = (nextSep >= 0 ? kv.substring(sep + 1, nextSep) : kv.substring(sep + 1)).trim();
-                kvalues.put(rawKey.replace("\"", ""), rawVal.replace("\"", ""));
+                kvalues.put(stripQuotes(rawKey), stripQuotes(rawVal));
             }
+        }
+
+        private static String stripQuotes(String s) {
+            int first = s.indexOf('"');
+            if (first < 0) {
+                return s;
+            }
+            int last = s.length() - 1;
+            if (first == 0 && last > 0 && s.charAt(last) == '"' && s.indexOf('"', 1) == last) {
+                return s.substring(1, last);
+            }
+            return s.replace("\"", "");
         }
 
         /**
