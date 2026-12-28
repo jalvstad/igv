@@ -104,25 +104,32 @@ public class FastaIndexedSequence implements Sequence {
             byte[] allBytes = readBytes(startByte, endByte);
 
             // Create the array for the sequence -- this will be "allBytes" without the endline characters.
-            ByteArrayOutputStream bos = new ByteArrayOutputStream(end - start);
+            int expectedLen = end - start;
+            byte[] out = new byte[expectedLen];
+            int dstPos = 0;
 
             int srcPos = 0;
 
             // Copy first line
             final int allBytesLength = allBytes.length;
             if (offset > 0) {
-                int nBases = Math.min(end - start, basesPerLine - offset);
-                bos.write(allBytes, srcPos, nBases);
+                int nBases = Math.min(expectedLen, basesPerLine - offset);
+                System.arraycopy(allBytes, srcPos, out, dstPos, nBases);
+                dstPos += nBases;
                 srcPos += (nBases + nEndBytes);
             }
 
             while (srcPos < allBytesLength) {
                 int nBases = Math.min(basesPerLine, allBytesLength - srcPos);
-                bos.write(allBytes, srcPos, nBases);
+                if (dstPos + nBases > out.length) {
+                    out = java.util.Arrays.copyOf(out, dstPos + nBases);
+                }
+                System.arraycopy(allBytes, srcPos, out, dstPos, nBases);
+                dstPos += nBases;
                 srcPos += (nBases + nEndBytes);
             }
 
-            return bos.toByteArray();
+            return dstPos == out.length ? out : java.util.Arrays.copyOf(out, dstPos);
 
         } catch (IOException e) {
             log.error("Error loading sequence " + chr + ":" + qstart + "-" + qend, e);
