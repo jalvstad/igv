@@ -351,8 +351,8 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
                     tokens = kv.split("=");
                 }
                 if (tokens.length >= 2) {
-                    String key = tokens[0].trim().replaceAll("\"", "");
-                    String value = tokens[1].trim().replaceAll("\"", "");
+                    String key = tokens[0].trim().replace("\"", "");
+                    String value = tokens[1].trim().replace("\"", "");
                     kvalues.put(key, value);
                 }
             }
