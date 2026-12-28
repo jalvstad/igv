@@ -42,21 +42,23 @@ public class ReadStats {
 
             readCount++;
 
-            final int readLength = alignment.getReadSequence().length();
-            final char[] cigarString = alignment.getCigarString().toCharArray();
+            final int readLength = (alignment instanceof SAMAlignment)
+                    ? ((SAMAlignment) alignment).getRecord().getReadLength()
+                    : alignment.getReadSequence().length();
+            final String cigarString = alignment.getCigarString();
 
             readLengths.add(readLength);
 
-            if (containsChar(cigarString, 'N')) {
+            if (cigarString.indexOf('N') >= 0) {
                 nCount++;
                 refToReadRatios.add(((double) (alignment.getAlignmentEnd() - alignment.getAlignmentStart())) / readLength);
             }
 
-            if (containsChar(cigarString, 'D') || containsChar(cigarString, 'I')) {
+            if (cigarString.indexOf('D') >= 0 || cigarString.indexOf('I') >= 0) {
                 indelCount++;
             }
 
-            double cigarLength = cigarString.length;
+            double cigarLength = cigarString.length();
             averageCigarLength = averageCigarLength * (((double) readCount - 1) / readCount) + (cigarLength / readCount);
         }
 
