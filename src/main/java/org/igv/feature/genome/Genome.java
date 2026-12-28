@@ -84,7 +84,7 @@ public class Genome {
     private long nominalLength = -1;
     private List<String> chromosomeNames;
     private List<String> longChromosomeNames;
-    private Map<String, String> chrAliasCache = new HashMap<>();
+    private Map<String, String> chrAliasCache = new java.util.concurrent.ConcurrentHashMap<>();
     private ChromAliasSource chromAliasSource;
     private FeatureTrack geneTrack;
     private String species;
@@ -363,6 +363,7 @@ public class Genome {
                 throw new RuntimeException(e);
             }
         }
+        chrAliasCache.put(str, str);
         return str;
     }
 
