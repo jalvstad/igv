@@ -55,6 +55,15 @@ public class FastaIndex {
      * @param indexFile File to parse.
      * @throws java.io.FileNotFoundException Thrown if file could not be opened.
      */
+    private static String trimAtWhitespace(String s, int start, int end) {
+        for (int i = start; i < end; i++) {
+            if (s.charAt(i) <= ' ') {
+                return s.substring(start, i);
+            }
+        }
+        return (start == 0 && end == s.length()) ? s : s.substring(start, end);
+    }
+
     private void parseIndexFile(String indexFile) throws IOException {
 
         BufferedReader reader = null;
@@ -65,19 +74,36 @@ public class FastaIndex {
             while ((nextLine = reader.readLine()) != null) {
 
                 // Tokenize and validate the index line.
-                String[] tokens =  Globals.singleTabMultiSpacePattern.split(nextLine);
-                int nTokens =  tokens.length;
-                if (nTokens != 5) {
-                    log.warn("Skipping fasta index line: " + nextLine);
-                    continue;
+                String contig;
+                long size;
+                long location;
+                int basesPerLine;
+                int bytesPerLine;
+                int t0 = nextLine.indexOf('\t');
+                int t1 = t0 >= 0 ? nextLine.indexOf('\t', t0 + 1) : -1;
+                int t2 = t1 >= 0 ? nextLine.indexOf('\t', t1 + 1) : -1;
+                int t3 = t2 >= 0 ? nextLine.indexOf('\t', t2 + 1) : -1;
+                int t4 = t3 >= 0 ? nextLine.indexOf('\t', t3 + 1) : -1;
+                if (t3 >= 0 && t4 < 0 && nextLine.indexOf(' ', t0 + 1) < 0) {
+                    contig = trimAtWhitespace(nextLine, 0, t0);
+                    size = Long.parseLong(nextLine, t0 + 1, t1, 10);
+                    location = Long.parseLong(nextLine, t1 + 1, t2, 10);
+                    basesPerLine = Integer.parseInt(nextLine, t2 + 1, t3, 10);
+                    bytesPerLine = Integer.parseInt(nextLine, t3 + 1, nextLine.length(), 10);
+                } else {
+                    String[] tokens = Globals.singleTabMultiSpacePattern.split(nextLine);
+                    int nTokens = tokens.length;
+                    if (nTokens != 5) {
+                        log.warn("Skipping fasta index line: " + nextLine);
+                        continue;
+                    }
+                    // Parse the index line.
+                    contig = trimAtWhitespace(tokens[0], 0, tokens[0].length());
+                    size = Long.parseLong(tokens[1]);
+                    location = Long.parseLong(tokens[2]);
+                    basesPerLine = Integer.parseInt(tokens[3]);
+                    bytesPerLine = Integer.parseInt(tokens[4]);
                 }
-                // Parse the index line.
-                String contig = tokens[0];
-                contig = FastaUtils.WHITE_SPACE.split(contig, 2)[0];
-                long size = Long.parseLong(tokens[1]);
-                long location = Long.parseLong(tokens[2]);
-                int basesPerLine = Integer.parseInt(tokens[3]);
-                int bytesPerLine = Integer.parseInt(tokens[4]);
 
                 // Build sequence structure
                 add(new FastaSequenceIndexEntry(contig, location, size, basesPerLine, bytesPerLine));
