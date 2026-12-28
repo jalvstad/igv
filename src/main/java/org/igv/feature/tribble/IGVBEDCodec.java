@@ -114,7 +114,10 @@ public class IGVBEDCodec extends UCSCCodec<BasicFeature> {
 
 
             } else {
-                String name = tokens[3].replaceAll("\"", "");
+                String name = tokens[3];
+                if (name.indexOf('"') >= 0) {
+                    name = name.replace("\"", "");
+                }
                 if (name.equals(".")) name = "";   // Convention
                 feature.setName(name);
                 feature.setIdentifier(name);
