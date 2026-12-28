@@ -94,11 +94,42 @@ public class UCSCGeneTableCodec extends UCSCCodec<IGVFeature> {
             return null;
         }
 
-        line = line.replaceAll("\"", "");
-        String[] tokens = Globals.tabPattern.split(line);
+        if (line.indexOf('"') >= 0) {
+            line = line.replace("\"", "");
+        }
+        String[] tokens = splitTab(line);
         BasicFeature gene = decode(tokens);
         gene.setRepresentation(line);
         return gene;
+    }
+
+    private static String[] splitTab(String line) {
+        int len = line.length();
+        int count = 1;
+        for (int i = 0; i < len; i++) {
+            if (line.charAt(i) == '\t') {
+                count++;
+            }
+        }
+        // Match String.split("\t") limit 0 behavior (drop trailing empty fields)
+        int end = len;
+        while (end > 0 && line.charAt(end - 1) == '\t') {
+            end--;
+            count--;
+        }
+        String[] tokens = new String[count];
+        int start = 0;
+        int idx = 0;
+        for (int i = 0; i < end; i++) {
+            if (line.charAt(i) == '\t') {
+                tokens[idx++] = line.substring(start, i);
+                start = i + 1;
+            }
+        }
+        if (idx < count) {
+            tokens[idx] = line.substring(start, end);
+        }
+        return tokens;
     }
 
     public BasicFeature decode(String[] tokens) {
@@ -180,6 +211,28 @@ public class UCSCGeneTableCodec extends UCSCCodec<IGVFeature> {
     }
 
 
+    private static int parseCommaInts(String s, int[] out) {
+        int len = s.length();
+        while (len > 0 && s.charAt(len - 1) == ',') {
+            len--;
+        }
+        int count = 0;
+        int pos = 0;
+        while (pos <= len) {
+            int comma = s.indexOf(',', pos);
+            int end = (comma >= 0 && comma < len) ? comma : len;
+            if (count >= out.length) {
+                return -1;
+            }
+            out[count++] = Integer.parseInt(s, pos, end, 10);
+            if (end == len) {
+                break;
+            }
+            pos = comma + 1;
+        }
+        return count;
+    }
+
     private void createExons(String[] tokens, int tokenCount, BasicFeature gene, String chr,
                              Strand strand)
             throws NumberFormatException {
@@ -188,28 +241,26 @@ public class UCSCGeneTableCodec extends UCSCCodec<IGVFeature> {
         int cdEnd = Integer.parseInt(tokens[cdEndColumn]);
 
         int exonCount = Integer.parseInt(tokens[exonCountColumn]);
-        String[] startsBuffer = Globals.commaPattern.split(tokens[startsBufferColumn]);
-        String[] endsBuffer = Globals.commaPattern.split(tokens[endsBufferColumn]);
+        if (exonCount > 0) {
+            int[] starts = new int[exonCount];
+            int[] ends = new int[exonCount];
+            int nStarts = parseCommaInts(tokens[startsBufferColumn], starts);
+            int nEnds = parseCommaInts(tokens[endsBufferColumn], ends);
+            if (nStarts == exonCount && nEnds == exonCount) {
+                int exonNumber = (strand == Strand.NEGATIVE ? exonCount : 1);
+                for (int i = 0; i < exonCount; i++) {
+                    Exon exon = new Exon(chr, starts[i], ends[i], strand);
+                    exon.setCodingStart(cdStart);
+                    exon.setCodingEnd(cdEnd);
+                    gene.addExon(exon);
 
-        if (startsBuffer.length == endsBuffer.length) {
-
-            int exonNumber = (strand == Strand.NEGATIVE ? exonCount : 1);
-
-            for (int i = 0; i < startsBuffer.length; i++) {
-                int exonStart = Integer.parseInt(startsBuffer[i]);
-                int exonEnd = Integer.parseInt(endsBuffer[i]);
-                Exon exon = new Exon(chr, exonStart, exonEnd, strand);
-                exon.setCodingStart(cdStart);
-                exon.setCodingEnd(cdEnd);
-                gene.addExon(exon);
-
-                exon.setNumber(exonNumber);
-                if (strand == Strand.NEGATIVE) {
-                    exonNumber--;
-                } else {
-                    exonNumber++;
+                    exon.setNumber(exonNumber);
+                    if (strand == Strand.NEGATIVE) {
+                        exonNumber--;
+                    } else {
+                        exonNumber++;
+                    }
                 }
-
             }
         }
 
