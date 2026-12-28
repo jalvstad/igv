@@ -50,6 +50,8 @@ public class FilterElement {
     private Operator comparisonOperator = Operator.EQUAL;
 
     private String expectedValue;
+    private boolean expectedIsNum;
+    private double expectedDouble;
 
     private BooleanOperator booleanOperator = BooleanOperator.AND;
 
@@ -65,7 +67,11 @@ public class FilterElement {
         }
 
         if (expectedValue != null) {
-            this.expectedValue = new String(expectedValue).toUpperCase().trim();
+            this.expectedValue = expectedValue.toUpperCase().trim();
+            this.expectedIsNum = isNumber(this.expectedValue);
+            if (this.expectedIsNum) {
+                this.expectedDouble = Double.parseDouble(this.expectedValue);
+            }
         }
     }
 
@@ -96,21 +102,16 @@ public class FilterElement {
         attributeValue = attributeValue.toUpperCase().trim();
 
         boolean isComparableNumeric = isNumber(attributeValue);
-        boolean isExpectedValueNumeric = isNumber(expectedValue);
 
         int comparison = 0;
-        if (isComparableNumeric && isExpectedValueNumeric) {
+        if (isComparableNumeric && expectedIsNum) {
 
             // Compare as numbers
-            Double number1 = Double.parseDouble(attributeValue);
-            Double number2 = Double.parseDouble(expectedValue);
-            comparison = number1.compareTo(number2);
-        } else if (isExpectedValueNumeric && attributeValue.equals("")) {
+            comparison = Double.compare(Double.parseDouble(attributeValue), expectedDouble);
+        } else if (expectedIsNum && attributeValue.isEmpty()) {
             // Null (blank) arguments are treated as < all other numbers when
             // comparing numercally
-            Double number1 = Double.MIN_VALUE;
-            Double number2 = Double.parseDouble(expectedValue);
-            comparison = number1.compareTo(number2);
+            comparison = Double.compare(Double.MIN_VALUE, expectedDouble);
 
         } else {
 
