@@ -208,7 +208,7 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
         String chrToken = line.substring(0, t0).trim();
         String featureType = line.substring(t1 + 1, t2).trim();
 
-        if (ignoredTypes.contains(featureType)) {
+        if (!ignoredTypes.isEmpty() && ignoredTypes.contains(featureType)) {
             return null;
         }
 
@@ -279,7 +279,7 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
             }
         }
 
-        if (featuresToHide.contains(featureType)) {
+        if (!featuresToHide.isEmpty() && featuresToHide.contains(featureType)) {
             if (IGV.hasInstance()) genome.getFeatureDB().addFeature(f);
             return null;
         }
