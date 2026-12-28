@@ -66,18 +66,27 @@ public class BaseModificationUtils {
         List<BaseModificationSet> modificationSets = new ArrayList<>();
 
 
-        String[] mmTokens = mm.split(";");
+        int mmLen = mm.length();
         int mlIdx = 0;      // likelihood array index
+        int segStart = 0;
 
-        for (String mmi : mmTokens) {
+        while (segStart < mmLen) {
+            int segEnd = mm.indexOf(';', segStart);
+            if (segEnd < 0) segEnd = mmLen;
+            if (segEnd == segStart) {
+                segStart = segEnd + 1;
+                continue;
+            }
 
-            String[] tokens = mmi.split(","); //Globals.commaPattern.split(mm);
-            char base = tokens[0].charAt(0);
-            char strand = tokens[0].charAt(1);
+            int firstComma = mm.indexOf(',', segStart);
+            int headerEnd = (firstComma < 0 || firstComma > segEnd) ? segEnd : firstComma;
+            char base = mm.charAt(segStart);
+            char strand = mm.charAt(segStart + 1);
+            char lastHeaderChar = mm.charAt(headerEnd - 1);
             boolean skippedBasesCalled;
-            if (tokens[0].endsWith(".")) {
+            if (lastHeaderChar == '.') {
                 skippedBasesCalled = true;
-            } else if (tokens[0].endsWith("?")) {
+            } else if (lastHeaderChar == '?') {
                 skippedBasesCalled = false;
             } else {
                 skippedBasesCalled = PreferencesManager.getPreferences().getAsBoolean(Constants.BASEMOD_SKIPPED_BASES);
@@ -85,14 +94,11 @@ public class BaseModificationUtils {
 
             String context = base == 'C' ? PreferencesManager.getPreferences().get(Constants.BASEMOD_CYTOSINE_CONTEXT) : null;
 
-
-            if (tokens.length == 1) {
+            if (firstComma < 0 || firstComma >= segEnd) {
                 // Legal but not handled yet, indicates modification is not present.  Perhaps not relevant for visualization
             } else {
-
-                String modificationString = tokens[0].endsWith(".") || tokens[0].endsWith("?") ?
-                        tokens[0].substring(2, tokens[0].length() - 1) :
-                        tokens[0].substring(2);
+                int modEnd = (lastHeaderChar == '.' || lastHeaderChar == '?') ? headerEnd - 1 : headerEnd;
+                String modificationString = mm.substring(segStart + 2, modEnd);
 
                 // Parse modifications, this is rather complex, commensurate with the spec.  Unless a chebi code, modifications
                 // are restricted to single characters, a multi-character string that is not a chebi code indicates
@@ -111,15 +117,18 @@ public class BaseModificationUtils {
                     modifications = new String[]{modificationString};
                 }
 
-
                 // Create a positions -> likelihood map for each modification
                 Map<String, Map<Integer, Byte>> likelihoodMap = new HashMap<>();
                 for (String m : modifications) {
                     likelihoodMap.put(m, new HashMap<>());
                 }
 
-                int idx = 1;  // position array index,  positions start at index 1
-                int skip = Integer.parseInt(tokens[idx++]);
+                int tokStart = firstComma + 1;
+                int nextComma = mm.indexOf(',', tokStart);
+                int tokEnd = (nextComma < 0 || nextComma > segEnd) ? segEnd : nextComma;
+                int skip = Integer.parseInt(mm, tokStart, tokEnd, 10);
+                tokStart = (nextComma < 0 || nextComma >= segEnd) ? segEnd : nextComma + 1;
+                boolean hasMoreSkips = (nextComma >= 0 && nextComma < segEnd);
 
                 int p = 0;
                 int matchCount = 0;
@@ -135,13 +144,17 @@ public class BaseModificationUtils {
                         }
 
                         int position = isNegativeStrand ? sequence.length - 1 - p : p;
-                        if (matchCount == skip) { // && idx < tokens.length) {
+                        if (matchCount == skip) {
                             for (String modification : modifications) {
                                 byte likelihood = ml == null ? (byte) 255 : ml[mlIdx++];
                                 likelihoodMap.get(modification).put(position, likelihood);
                             }
-                            if (idx < tokens.length) {
-                                skip = Integer.parseInt(tokens[idx++]);
+                            if (hasMoreSkips) {
+                                nextComma = mm.indexOf(',', tokStart);
+                                tokEnd = (nextComma < 0 || nextComma > segEnd) ? segEnd : nextComma;
+                                skip = Integer.parseInt(mm, tokStart, tokEnd, 10);
+                                tokStart = (nextComma < 0 || nextComma >= segEnd) ? segEnd : nextComma + 1;
+                                hasMoreSkips = (nextComma >= 0 && nextComma < segEnd);
                                 matchCount = 0;
                             } else {
                                 if (skippedBasesCalled) {
@@ -170,6 +183,7 @@ public class BaseModificationUtils {
                     modificationSets.add(new BaseModificationSet(base, strand, m, likelihoodMap.get(m)));
                 }
             }
+            segStart = segEnd + 1;
         }
 
         return modificationSets;
