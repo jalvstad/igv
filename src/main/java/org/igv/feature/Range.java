@@ -115,13 +115,24 @@ public class Range implements Feature {
     }
 
     public static Range fromString(String str) {
-
-        String[] t1 = str.split(":");
-        String[] t2 = t1[1].split("-");
-        String chr = t1[0];
-        int start = Integer.parseInt(t2[0].replace(",", ""));
-        int end = Integer.parseInt(t2[1].replace(",", ""));
+        int colon = str.indexOf(':');
+        String chr = str.substring(0, colon);
+        int posStart = colon + 1;
+        int nextColon = str.indexOf(':', posStart);
+        int posEnd = nextColon < 0 ? str.length() : nextColon;
+        int dash = str.indexOf('-', posStart);
+        int start = parseIntWithoutCommas(str, posStart, dash);
+        int nextDash = str.indexOf('-', dash + 1);
+        int endEnd = (nextDash < 0 || nextDash > posEnd) ? posEnd : nextDash;
+        int end = parseIntWithoutCommas(str, dash + 1, endEnd);
         return new Range(chr, start, end);
+    }
 
+    private static int parseIntWithoutCommas(String s, int begin, int end) {
+        int comma = s.indexOf(',', begin);
+        if (comma < 0 || comma >= end) {
+            return Integer.parseInt(s, begin, end, 10);
+        }
+        return Integer.parseInt(s.substring(begin, end).replace(",", ""));
     }
 }
