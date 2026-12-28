@@ -165,6 +165,14 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
                 pathLowerCase.endsWith(".gvf") || pathLowerCase.endsWith(".gtf");
     }
 
+    private static int parseCoord(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return (int) Double.parseDouble(s);
+        }
+    }
+
     public BasicFeature decode(String line) {
 
         if (fastaSection) {
@@ -201,10 +209,10 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
         int end;
         int col = 3;
         try {
-            start = (int) Double.parseDouble(tokens[col]) - 1;
+            start = parseCoord(tokens[col]) - 1;
             if (start < 0) throw new ParserException("Start index must be 1 or larger; GFF is 1-based", -1, line);
             col++;
-            end = (int) Double.parseDouble(tokens[col]);
+            end = parseCoord(tokens[col]);
         } catch (NumberFormatException ne) {
             String msg = String.format("Column %d must contain a numeric value. %s", col + 1, ne.getMessage());
             throw new ParserException(msg, -1, line);
