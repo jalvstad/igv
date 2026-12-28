@@ -76,7 +76,7 @@ public class EncodePeakCodec extends UCSCCodec {
         feature.setStrand(strand);
 
         // Store the remaining features in description string */
-        Map<String, String> attributes = new LinkedHashMap<>();
+        Map<String, String> attributes = new LinkedHashMap<>(8);
         if (tokens.length > 6) attributes.put("signalValue", tokens[6]);
         if (tokens.length > 7) attributes.put("pValue", tokens[7]);
         if (tokens.length > 8) attributes.put("qValue", tokens[8]);
