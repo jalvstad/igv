@@ -228,7 +228,15 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
             String msg = String.format("Column %d must contain a numeric value. %s", col + 1, ne.getMessage());
             throw new ParserException(msg, -1, line);
         }
-        Strand strand = convertStrand(line.substring(t5 + 1, t6));
+        Strand strand = Strand.NONE;
+        if (t6 - t5 == 2) {
+            char sc = line.charAt(t5 + 1);
+            if (sc == '-') {
+                strand = Strand.NEGATIVE;
+            } else if (sc == '+') {
+                strand = Strand.POSITIVE;
+            }
+        }
 
         String attributeString = lastTab >= 0 ? line.substring(t7 + 1, lastTab) : line.substring(t7 + 1);
 
