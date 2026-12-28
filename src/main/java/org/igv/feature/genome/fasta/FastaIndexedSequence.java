@@ -146,8 +146,9 @@ public class FastaIndexedSequence implements Sequence {
 
         SeekableStream ss = null;
         try {
-            ss = IGVSeekableStreamFactory.getInstance().getBufferedStream(IGVSeekableStreamFactory.getInstance().getStreamFor(path), 1000000);
             int nBytes = (int) (posEnd - posStart);
+            int bufSize = Math.min(1000000, Math.max(8192, nBytes));
+            ss = IGVSeekableStreamFactory.getInstance().getBufferedStream(IGVSeekableStreamFactory.getInstance().getStreamFor(path), bufSize);
             byte[] bytes = new byte[nBytes];
             ss.seek(posStart);
             ss.readFully(bytes);
