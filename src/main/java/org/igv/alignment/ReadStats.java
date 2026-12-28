@@ -60,10 +60,27 @@ public class ReadStats {
             averageCigarLength = averageCigarLength * (((double) readCount - 1) / readCount) + (cigarLength / readCount);
         }
 
-        for(AlignmentBlock ab : alignment.getAlignmentBlocks()) {
-            if(ab.hasQualities()) {
-                for (int i = 0; i < ab.getLength(); i++) {
-                    seenQualities[ab.getQuality(i) & 0xFF] = true;
+        if (alignment instanceof SAMAlignment) {
+            byte[] quals = ((SAMAlignment) alignment).getRecord().getBaseQualities();
+            if (quals != null && quals.length > 0) {
+                for (AlignmentBlock ab : alignment.getAlignmentBlocks()) {
+                    int off = ab.getBasesOffset();
+                    int end = off + ab.getBasesLength();
+                    int qEnd = Math.min(quals.length, end);
+                    for (int i = off; i < qEnd; i++) {
+                        seenQualities[quals[i] & 0xFF] = true;
+                    }
+                    if (end > quals.length && ab.getBasesLength() > 0) {
+                        seenQualities[126] = true;
+                    }
+                }
+            }
+        } else {
+            for (AlignmentBlock ab : alignment.getAlignmentBlocks()) {
+                if (ab.hasQualities()) {
+                    for (int i = 0; i < ab.getLength(); i++) {
+                        seenQualities[ab.getQuality(i) & 0xFF] = true;
+                    }
                 }
             }
         }
