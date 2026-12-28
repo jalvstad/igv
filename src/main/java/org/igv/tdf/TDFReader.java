@@ -429,10 +429,13 @@ public class TDFReader {
             ///DatasetIndex /chr1/z0/mean=org.igv.tdf.TDFReader$IndexEntry@6a493b65
             chrNames = new HashSet();
             for (String key : datasetIndex.keySet()) {
-                String[] tokens = Globals.forwardSlashPattern.split(key);
-                int nTokens = tokens.length;
-                if (nTokens > 1) {
-                    chrNames.add(tokens[1]);
+                int first = key.indexOf('/');
+                if (first >= 0) {
+                    int second = key.indexOf('/', first + 1);
+                    int end = second >= 0 ? second : key.length();
+                    if (end > first + 1 || second >= 0) {
+                        chrNames.add(key.substring(first + 1, end));
+                    }
                 }
             }
         }
