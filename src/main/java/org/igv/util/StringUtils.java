@@ -10,6 +10,7 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
+import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -100,6 +101,21 @@ public class StringUtils {
     }
 
     public static String readString(ByteBuffer byteBuffer) throws IOException {
+        if (byteBuffer.hasArray()) {
+            byte[] arr = byteBuffer.array();
+            int base = byteBuffer.arrayOffset();
+            int start = base + byteBuffer.position();
+            int limit = base + byteBuffer.limit();
+            int end = start;
+            while (end < limit && arr[end] != 0) {
+                end++;
+            }
+            if (end >= limit) {
+                throw new BufferUnderflowException();
+            }
+            byteBuffer.position((end - base) + 1);
+            return new String(arr, start, end - start);
+        }
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte b = -1;
         while ((b = byteBuffer.get()) != 0) {
