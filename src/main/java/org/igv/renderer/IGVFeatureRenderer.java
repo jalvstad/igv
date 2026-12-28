@@ -296,21 +296,30 @@ public class IGVFeatureRenderer extends FeatureRenderer {
                 width, (blockHeight - 4));
     }
 
+    private float cachedNoStrandThickness = -1f;
+    private Stroke cachedNoStrandStroke;
+
     final private void drawConnectingLine(int startX, int startY, int endX, int endY, Strand strand, Graphics2D g) {
 
-        Graphics2D g2D = (Graphics2D) g.create();
-        if (strand == null) {
-
-            BasicStroke befStroke = (BasicStroke) g.getStroke();
-            float lineThickness = befStroke.getLineWidth();
-
-            // Double the line thickness
-            lineThickness *= NO_STRAND_THICKNESS;
-            Stroke stroke = new BasicStroke(lineThickness);
-            g2D.setStroke(stroke);
+        if (strand != null) {
+            g.drawLine(startX, startY, endX, endY);
+            return;
         }
-        g2D.drawLine(startX, startY, endX, endY);
-        g2D.dispose();
+
+        Stroke befStroke = g.getStroke();
+        float lineThickness = ((BasicStroke) befStroke).getLineWidth() * NO_STRAND_THICKNESS;
+        Stroke stroke = cachedNoStrandStroke;
+        if (stroke == null || cachedNoStrandThickness != lineThickness) {
+            stroke = new BasicStroke(lineThickness);
+            cachedNoStrandThickness = lineThickness;
+            cachedNoStrandStroke = stroke;
+        }
+        g.setStroke(stroke);
+        try {
+            g.drawLine(startX, startY, endX, endY);
+        } finally {
+            g.setStroke(befStroke);
+        }
 
     }
 
