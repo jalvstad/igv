@@ -163,7 +163,7 @@ public class PackedFeatures<T extends PackedFeature> {
 
         int totalCount = 0;
 
-        TreeMap<Integer, PriorityQueue<T>> bucketArray = new TreeMap<>();
+        TreeMap<Integer, Object> bucketArray = new TreeMap<>();
         Comparator pqComparator = (Comparator<T>) (row1, row2) -> (row2.getEnd() - row2.getStart()) - (row1.getEnd() - row2.getStart());
 
         // Allocate features to buckets,  1 bucket per base position
@@ -172,12 +172,19 @@ public class PackedFeatures<T extends PackedFeature> {
 
             int bucketNumber = getFeatureStartForPacking(feature);
 
-            PriorityQueue<T> bucket = bucketArray.get(bucketNumber);
-            if (bucket == null) {
-                bucket = new PriorityQueue<T>(5, pqComparator);
-                bucketArray.put(bucketNumber, bucket);
+            Object existing = bucketArray.put(bucketNumber, feature);
+            if (existing != null) {
+                if (existing instanceof PriorityQueue) {
+                    PriorityQueue<T> bucket = (PriorityQueue<T>) existing;
+                    bucket.add(feature);
+                    bucketArray.put(bucketNumber, bucket);
+                } else {
+                    PriorityQueue<T> bucket = new PriorityQueue<>(5, pqComparator);
+                    bucket.add((T) existing);
+                    bucket.add(feature);
+                    bucketArray.put(bucketNumber, bucket);
+                }
             }
-            bucket.add(feature);
             totalCount++;
 
         }
@@ -206,12 +213,19 @@ public class PackedFeatures<T extends PackedFeature> {
             lastAllocatedCount = allocatedCount;
 
             // Next row: advance directly to next occupied bucket at or after nextStart
-            Map.Entry<Integer, PriorityQueue<T>> entry = bucketArray.ceilingEntry(nextStart);
+            Map.Entry<Integer, Object> entry = bucketArray.ceilingEntry(nextStart);
             while (entry != null) {
                 Integer key = entry.getKey();
-                PriorityQueue<T> bucket = entry.getValue();
-                T feature = bucket.poll();
-                if (bucket.isEmpty()) {
+                Object value = entry.getValue();
+                T feature;
+                if (value instanceof PriorityQueue) {
+                    PriorityQueue<T> bucket = (PriorityQueue<T>) value;
+                    feature = bucket.poll();
+                    if (bucket.isEmpty()) {
+                        bucketArray.remove(key);
+                    }
+                } else {
+                    feature = (T) value;
                     bucketArray.remove(key);
                 }
                 currentRow.addFeature((PackedFeature) feature);
