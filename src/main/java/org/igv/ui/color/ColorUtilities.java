@@ -215,8 +215,8 @@ public class ColorUtilities {
                     c = new Color(red, green, blue);
                 }
             }
-        } else if (string.startsWith("#")) {
-            c = hexToColor(string.substring(1));
+        } else if (string.length() > 0 && string.charAt(0) == '#') {
+            c = hexToColor(string, 1);
         } else {
             try {
                 int intValue = Integer.parseInt(string);
@@ -226,7 +226,7 @@ public class ColorUtilities {
             } catch (NumberFormatException e) {
                 String hexString = colorSymbols.get(string.toLowerCase());
                 if (hexString != null) {
-                    c = hexToColor(hexString);
+                    c = hexToColor(hexString, 0);
                 }
             }
         }
@@ -243,11 +243,11 @@ public class ColorUtilities {
         return Integer.parseInt(s, start, end, 10);
     }
 
-    private static Color hexToColor(String string) {
-        if (string.length() == 6) {
-            int red = Integer.parseInt(string.substring(0, 2), 16);
-            int green = Integer.parseInt(string.substring(2, 4), 16);
-            int blue = Integer.parseInt(string.substring(4, 6), 16);
+    private static Color hexToColor(String string, int offset) {
+        if (string.length() - offset == 6) {
+            int red = Integer.parseInt(string, offset, offset + 2, 16);
+            int green = Integer.parseInt(string, offset + 2, offset + 4, 16);
+            int blue = Integer.parseInt(string, offset + 4, offset + 6, 16);
             return new Color(red, green, blue);
         } else {
             return null;
