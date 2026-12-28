@@ -11,9 +11,8 @@ import org.igv.ui.panel.FrameManager;
 import org.igv.ui.panel.ReferenceFrame;
 
 import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Per-frame cache of loaded data intervals, keyed by frame name, for tracks that load one interval per reference
@@ -21,7 +20,7 @@ import java.util.Map;
  */
 public class LoadedIntervalCache<T> implements IGVEventObserver {
 
-    private Map<String, LoadedDataInterval<T>> cache = Collections.synchronizedMap(new HashMap<>());
+    private volatile Map<String, LoadedDataInterval<T>> cache = new ConcurrentHashMap<>();
 
     public LoadedIntervalCache() {
         IGVEventBus.getInstance().subscribe(FrameManager.ChangeEvent.class, this);
@@ -32,7 +31,11 @@ public class LoadedIntervalCache<T> implements IGVEventObserver {
     }
 
     public void put(String frameName, LoadedDataInterval<T> interval) {
-        cache.put(frameName, interval);
+        if (interval != null) {
+            cache.put(frameName, interval);
+        } else {
+            cache.remove(frameName);
+        }
     }
 
     public Collection<LoadedDataInterval<T>> values() {
@@ -60,9 +63,12 @@ public class LoadedIntervalCache<T> implements IGVEventObserver {
         if (event instanceof FrameManager.ChangeEvent) {
             // Purge any cached data not associated with current frames
             Collection<ReferenceFrame> frames = ((FrameManager.ChangeEvent) event).frames();
-            Map<String, LoadedDataInterval<T>> newCache = Collections.synchronizedMap(new HashMap<>());
+            Map<String, LoadedDataInterval<T>> newCache = new ConcurrentHashMap<>();
             for (ReferenceFrame f : frames) {
-                newCache.put(f.getName(), cache.get(f.getName()));
+                LoadedDataInterval<T> val = cache.get(f.getName());
+                if (val != null) {
+                    newCache.put(f.getName(), val);
+                }
             }
             cache = newCache;
         }
