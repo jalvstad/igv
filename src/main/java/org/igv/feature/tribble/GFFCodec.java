@@ -440,14 +440,22 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
          * @return
          */
 
+        private static String trimIfNeeded(String s) {
+            int len = s.length();
+            if (len == 0 || (s.charAt(0) > ' ' && s.charAt(len - 1) > ' ')) {
+                return s;
+            }
+            return s.trim();
+        }
+
         public String[] getParentIds(Map<String, String> attributes, String attributeString) {
 
-            if (attributes.size() > 0) {
+            if (!attributes.isEmpty()) {
                 for (String possName : possParentNames) {
                     String parentVal = attributes.get(possName);
                     if (parentVal != null) {
-                        String parent = parentVal.trim();
-                        if (parent.length() > 0) {
+                        String parent = trimIfNeeded(parentVal);
+                        if (!parent.isEmpty()) {
                             return new String[]{parent};
                         }
                     }
@@ -462,14 +470,14 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
 
             //Search for an attribute == type,  take this as ID
             String id = attributes.get(type);
-            if (id != null && id.length() > 0) {
+            if (id != null && !id.isEmpty()) {
                 return id;
             }
 
             // Try <type>_id convention
             String typeIdKey = typeIdKeyCache.computeIfAbsent(type, t -> t + "_id");
             id = attributes.get(typeIdKey);
-            if (id != null && id.length() > 0) {
+            if (id != null && !id.isEmpty()) {
                 return id;
             }
 
@@ -477,14 +485,17 @@ public class GFFCodec extends AsciiFeatureCodec<Feature> {
             for (String nf : idFields) {
                 String val = attributes.get(nf);
                 if (val != null) {
-                    String tmp = val.trim();
-                    if (tmp.length() > 0) return tmp;
+                    String tmp = trimIfNeeded(val);
+                    if (!tmp.isEmpty()) return tmp;
                 }
             }
 
-            String tmp = getName(attributes);
-            if (tmp != null && tmp.trim().length() > 0) {
-                return tmp.trim();
+            String name = getName(attributes);
+            if (name != null) {
+                String tmp = trimIfNeeded(name);
+                if (!tmp.isEmpty()) {
+                    return tmp;
+                }
             }
 
             return null;
