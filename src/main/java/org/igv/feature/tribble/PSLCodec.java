@@ -65,7 +65,7 @@ public class PSLCodec extends UCSCCodec<IGVFeature> {
                 return null;
             }
 
-            String[] tokens = Globals.tabPattern.split(line);
+            String[] tokens = splitTab(line);
             return decode(tokens);
 
         } catch (NumberFormatException e) {
@@ -101,6 +101,45 @@ public class PSLCodec extends UCSCCodec<IGVFeature> {
      "qStarts",
      "tStarts"
      */
+    private static String[] splitTab(String line) {
+        String[] tokens = new String[21];
+        int start = 0;
+        int len = line.length();
+        for (int i = 0; i < 20; i++) {
+            int tab = line.indexOf('\t', start);
+            if (tab < 0) {
+                return new String[0];
+            }
+            tokens[i] = line.substring(start, tab);
+            start = tab + 1;
+        }
+        int nextTab = line.indexOf('\t', start);
+        tokens[20] = nextTab >= 0 ? line.substring(start, nextTab) : line.substring(start, len);
+        return tokens;
+    }
+
+    private static boolean parseCommaInts(String s, int[] out, int expectedCount) {
+        int len = s.length();
+        while (len > 0 && s.charAt(len - 1) == ',') {
+            len--;
+        }
+        int count = 0;
+        int pos = 0;
+        while (pos <= len) {
+            int comma = s.indexOf(',', pos);
+            int end = (comma >= 0 && comma < len) ? comma : len;
+            if (count >= expectedCount) {
+                return false;
+            }
+            out[count++] = Integer.parseInt(s, pos, end, 10);
+            if (end == len) {
+                break;
+            }
+            pos = comma + 1;
+        }
+        return count == expectedCount;
+    }
+
     public static PSLRecord getPslRecord(String[] tokens, Genome genome) {
         PSLRecord f;
         int nTokens = tokens.length;
@@ -129,19 +168,20 @@ public class PSLCodec extends UCSCCodec<IGVFeature> {
         f.setStrand(strand);
 
         int exonCount = Integer.parseInt(tokens[17]);
-        String[] exonSizes = tokens[18].split(",");
-        String[] startsBuffer = tokens[20].split(",");
-
-        if (startsBuffer.length == exonSizes.length && exonCount == startsBuffer.length) {
-            for (int i = 0; i < startsBuffer.length; i++) {
-                int exonSize = Integer.parseInt(exonSizes[i]);
-                int exonStart = Integer.parseInt(startsBuffer[i]);
-                int exonEnd = exonStart + exonSize;
-                Exon exon = new Exon(chr, exonStart, exonEnd, strand);
-                f.addExon(exon);
+        if (exonCount > 0) {
+            int[] exonSizes = new int[exonCount];
+            int[] exonStarts = new int[exonCount];
+            if (parseCommaInts(tokens[18], exonSizes, exonCount) &&
+                    parseCommaInts(tokens[20], exonStarts, exonCount)) {
+                for (int i = 0; i < exonCount; i++) {
+                    int exonStart = exonStarts[i];
+                    int exonEnd = exonStart + exonSizes[i];
+                    Exon exon = new Exon(chr, exonStart, exonEnd, strand);
+                    f.addExon(exon);
+                }
+            } else {
+                // TODO -- warn
             }
-        } else {
-            // TODO -- warn
         }
 
         //score = percentId = 100.0 * (match + repMatch)  / (misMatch + match + repMatch + qGapCount + tGapCount)
@@ -176,16 +216,12 @@ public class PSLCodec extends UCSCCodec<IGVFeature> {
         f.setScore(score);
 
         // Build description
-        StringBuffer desc = new StringBuffer();
-        desc.append("matches = " + tokens[0]);
-        desc.append("<br>");
-        desc.append("mismatches = " + tokens[1]);
-        desc.append("<br>");
-        desc.append("repeat matches = " + tokens[2]);
-        desc.append("<br>");
-        desc.append("# inserts in query = " + tokens[4]);
-        desc.append("<br>");
-        desc.append("# inserts in target = " + tokens[6]);
+        StringBuilder desc = new StringBuilder(128);
+        desc.append("matches = ").append(tokens[0]);
+        desc.append("<br>mismatches = ").append(tokens[1]);
+        desc.append("<br>repeat matches = ").append(tokens[2]);
+        desc.append("<br># inserts in query = ").append(tokens[4]);
+        desc.append("<br># inserts in target = ").append(tokens[6]);
         f.setDescription(desc.toString());
         return f;
     }
