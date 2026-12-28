@@ -118,9 +118,10 @@ public class BaseModificationUtils {
                 }
 
                 // Create a positions -> likelihood map for each modification
-                Map<String, Map<Integer, Byte>> likelihoodMap = new HashMap<>();
-                for (String m : modifications) {
-                    likelihoodMap.put(m, new HashMap<>());
+                @SuppressWarnings("unchecked")
+                Map<Integer, Byte>[] modMaps = new Map[modifications.length];
+                for (int i = 0; i < modifications.length; i++) {
+                    modMaps[i] = new HashMap<>();
                 }
 
                 int tokStart = firstComma + 1;
@@ -145,9 +146,9 @@ public class BaseModificationUtils {
 
                         int position = isNegativeStrand ? sequence.length - 1 - p : p;
                         if (matchCount == skip) {
-                            for (String modification : modifications) {
+                            for (int i = 0; i < modMaps.length; i++) {
                                 byte likelihood = ml == null ? (byte) 255 : ml[mlIdx++];
-                                likelihoodMap.get(modification).put(position, likelihood);
+                                modMaps[i].put(position, likelihood);
                             }
                             if (hasMoreSkips) {
                                 nextComma = mm.indexOf(',', tokStart);
@@ -168,9 +169,9 @@ public class BaseModificationUtils {
                         } else {
                             if (skippedBasesCalled) {
                                 // Skipped bases =>  "modification present with 0% probability"
-                                for (String modification : modifications) {
-                                    byte likelihood = 0;
-                                    likelihoodMap.get(modification).put(position, likelihood);
+                                Byte zero = (byte) 0;
+                                for (int i = 0; i < modMaps.length; i++) {
+                                    modMaps[i].put(position, zero);
                                 }
                             }
                             matchCount++;
@@ -179,8 +180,8 @@ public class BaseModificationUtils {
                     p++;
                 }
 
-                for (String m : modifications) {
-                    modificationSets.add(new BaseModificationSet(base, strand, m, likelihoodMap.get(m)));
+                for (int i = 0; i < modifications.length; i++) {
+                    modificationSets.add(new BaseModificationSet(base, strand, modifications[i], modMaps[i]));
                 }
             }
             segStart = segEnd + 1;
