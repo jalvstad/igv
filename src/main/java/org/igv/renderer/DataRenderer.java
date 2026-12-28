@@ -84,10 +84,9 @@ public abstract class DataRenderer implements Renderer<LocusScore> {
         }
         if (prefs.getAsBoolean(CHART_DRAW_Y_AXIS)) {
 
-            Rectangle axisRect = new Rectangle(rect.x, rect.y + 1, AXIS_AREA_WIDTH, rect.height);
             Graphics2D backgroundGraphics = context.getGraphic2DForColor(UIConstants.getTrackPanelBackground());
 
-            backgroundGraphics.fillRect(axisRect.x, axisRect.y, axisRect.width, axisRect.height);
+            backgroundGraphics.fillRect(rect.x, rect.y + 1, AXIS_AREA_WIDTH, rect.height);
 
             Graphics2D axisGraphics = context.getGraphic2DForColor(axisLineColor);
 
@@ -119,12 +118,10 @@ public abstract class DataRenderer implements Renderer<LocusScore> {
      */
     public static void drawScale(DataRange range, RenderContext context, Rectangle arect) {
         if (range != null && context.multiframe == false) {
-            Graphics2D g = (Graphics2D) context.getGraphics().create();
-            if(Globals.isDarkMode()) {
-                g.setColor(Color.WHITE);
-            } else {
-                g.setColor(Color.BLACK);
-            }
+            Graphics2D g = context.getGraphics();
+            Color origColor = g.getColor();
+            Font origFont = g.getFont();
+            Color textColor = Globals.isDarkMode() ? Color.WHITE : Color.BLACK;
             Font smallFont = FontManager.getFont(8);
             try {
                 g.setFont(smallFont);
@@ -134,14 +131,14 @@ public abstract class DataRenderer implements Renderer<LocusScore> {
                 String scale = range.isFlipAxis() ? "[" + maxString + " - " + minString + "]" : "[" + minString + " - " + maxString + "]";
                 // Erase behind the text so it stays legible over the data
                 FontMetrics fontMetrics = g.getFontMetrics();
-                Color textColor = g.getColor();
                 g.setColor(UIConstants.getTrackPanelBackground());
                 g.fillRect(arect.x + 3, arect.y + 10 - fontMetrics.getAscent(), fontMetrics.stringWidth(scale) + 4, fontMetrics.getHeight());
                 g.setColor(textColor);
                 g.drawString(scale, arect.x + 5, arect.y + 10);
 
             } finally {
-                g.dispose();
+                g.setFont(origFont);
+                g.setColor(origColor);
             }
         }
     }
