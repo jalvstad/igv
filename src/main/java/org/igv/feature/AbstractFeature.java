@@ -175,7 +175,7 @@ abstract public class AbstractFeature implements IGVFeature {
 
     public void setAttribute(String key, String value) {
         if (attributes == null) {
-            attributes = new LinkedHashMap<>();
+            attributes = new LinkedHashMap<>(8);
         }
         attributes.put(key, value);
     }
