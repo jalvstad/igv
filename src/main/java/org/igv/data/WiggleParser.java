@@ -172,6 +172,19 @@ public class WiggleParser {
 
                 } else {
                     // Must be data
+                    if (type == Type.FIXED && nextLine.indexOf('\t') < 0 && nextLine.indexOf(' ') < 0) {
+                        try {
+                            if (position >= 0) {
+                                addData(chr, position, position + windowSpan, Float.parseFloat(nextLine));
+                            }
+                            position += step;
+                            lastPosition = position;
+                        } catch (NumberFormatException e) {
+                            log.error(e);
+                            throw new ParserException(e.getMessage(), lineNumber, nextLine);
+                        }
+                        continue;
+                    }
                     String[] tokens = Globals.singleTabMultiSpacePattern.split(nextLine);
                     int nTokens = tokens.length;
                     if (nTokens == 0) {
