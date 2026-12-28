@@ -23,6 +23,7 @@ public class ReadStats {
     private DoubleArrayList readLengths = new DoubleArrayList(10000);
     private DoubleArrayList refToReadRatios = new DoubleArrayList(10000);
     private Set<Integer> qualityScores = new java.util.HashSet();
+    private final boolean[] seenQualities = new boolean[256];
 
     public double medianReadLength = 0;
     public double readLengthStdDev = 0;
@@ -55,14 +56,14 @@ public class ReadStats {
                 indelCount++;
             }
 
-            double cigarLength = alignment.getCigarString().length();
+            double cigarLength = cigarString.length;
             averageCigarLength = averageCigarLength * (((double) readCount - 1) / readCount) + (cigarLength / readCount);
         }
 
         for(AlignmentBlock ab : alignment.getAlignmentBlocks()) {
             if(ab.hasQualities()) {
                 for (int i = 0; i < ab.getLength(); i++) {
-                    qualityScores.add((int) ab.getQuality(i));
+                    seenQualities[ab.getQuality(i) & 0xFF] = true;
                 }
             }
         }
@@ -118,6 +119,12 @@ public class ReadStats {
     public AlignmentTrack.ExperimentType inferType() {
 
         // SBX determination does not require statistics.  Try this first.
+        qualityScores.clear();
+        for (int q = 0; q < seenQualities.length; q++) {
+            if (seenQualities[q]) {
+                qualityScores.add(q);
+            }
+        }
         if(qualityScores.size() > 0 && SbxUtils.isSBXAlignments(qualityScores)) {
             return AlignmentTrack.ExperimentType.SBX;
         }
