@@ -157,10 +157,14 @@ public class ColorUtilities {
 
         if (string == null || string.equals(".")) return defaultColor;
 
+        Color cached = colorCache.get(string);
+        if (cached != null) {
+            return cached;
+        }
         try {
             Color c = stringToColorNoDefault(string);
             if (c == null) {
-                c = defaultColor;
+                return defaultColor;
             }
             colorCache.put(string, c);
             return c;
