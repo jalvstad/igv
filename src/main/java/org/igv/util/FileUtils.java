@@ -107,16 +107,39 @@ public class FileUtils {
         }
 
         char sep = pathSeparator.charAt(0);
-        String[] base = splitChar(normalizedBasePath, sep);
-        String[] target = splitChar(normalizedTargetPath, sep);
+        int baseEnd = normalizedBasePath.length();
+        while (baseEnd > 0 && normalizedBasePath.charAt(baseEnd - 1) == sep) {
+            baseEnd--;
+        }
+        int targetEnd = normalizedTargetPath.length();
+        while (targetEnd > 0 && normalizedTargetPath.charAt(targetEnd - 1) == sep) {
+            targetEnd--;
+        }
 
-        // First get all the common elements. Count how many there are and their total length.
+        // First compare common elements in place without splitting or allocating segment Strings.
         int commonLen = 0;
         int commonIndex = 0;
-        while (commonIndex < target.length && commonIndex < base.length
-                && target[commonIndex].equals(base[commonIndex])) {
-            commonLen += target[commonIndex].length() + 1;
+        int bPos = 0;
+        int tPos = 0;
+        while (bPos <= baseEnd && tPos <= targetEnd) {
+            int bSep = normalizedBasePath.indexOf(sep, bPos);
+            int bSegEnd = (bSep >= 0 && bSep < baseEnd) ? bSep : baseEnd;
+            int tSep = normalizedTargetPath.indexOf(sep, tPos);
+            int tSegEnd = (tSep >= 0 && tSep < targetEnd) ? tSep : targetEnd;
+            int bLen = bSegEnd - bPos;
+            int tLen = tSegEnd - tPos;
+            if (bLen != tLen || !normalizedBasePath.regionMatches(bPos, normalizedTargetPath, tPos, bLen)) {
+                break;
+            }
+            commonLen += tLen + 1;
             commonIndex++;
+            if (bSegEnd == baseEnd || tSegEnd == targetEnd) {
+                bPos = bSegEnd + 1;
+                tPos = tSegEnd + 1;
+                break;
+            }
+            bPos = bSegEnd + 1;
+            tPos = tSegEnd + 1;
         }
 
         if (commonIndex == 0) {
@@ -126,16 +149,16 @@ public class FileUtils {
             return targetPath;
         }
 
-        // The number of directories we have to backtrack depends on whether the base is a file or a dir
-        // For example, the relative path from
-        //
-        // /foo/bar/baz/gg/ff to /foo/bar/baz
-        //
-        // ".." if ff is a file
-        // "../.." if ff is a directory
-        //
-        // The following is a heuristic to figure out if the base refers to a file or dir. It's not perfect, because
-        // the resource referred to by this path may not actually exist, but it's the best I can do
+        int baseRemaining = 0;
+        while (bPos <= baseEnd) {
+            baseRemaining++;
+            int bSep = normalizedBasePath.indexOf(sep, bPos);
+            if (bSep < 0 || bSep >= baseEnd) {
+                break;
+            }
+            bPos = bSep + 1;
+        }
+
         boolean baseIsFile = true;
 
         File baseResource = new File(normalizedBasePath);
@@ -148,40 +171,17 @@ public class FileUtils {
         }
 
         int numDirsUp = 0;
-        if (base.length != commonIndex) {
-            numDirsUp = baseIsFile ? base.length - commonIndex - 1 : base.length - commonIndex;
+        if (baseRemaining > 0) {
+            numDirsUp = baseIsFile ? baseRemaining - 1 : baseRemaining;
         }
-        int safeCommonLen = Math.min(commonLen, normalizedTargetPath.length());
-        StringBuilder relative = new StringBuilder(Math.max(16, numDirsUp * 3 + (normalizedTargetPath.length() - safeCommonLen)));
+        int targetLen = normalizedTargetPath.length();
+        int safeCommonLen = Math.min(commonLen, targetLen);
+        StringBuilder relative = new StringBuilder(Math.max(16, numDirsUp * 3 + (targetLen - safeCommonLen)));
         for (int i = 0; i < numDirsUp; i++) {
             relative.append("..").append(sep);
         }
-        relative.append(normalizedTargetPath, safeCommonLen, normalizedTargetPath.length());
+        relative.append(normalizedTargetPath, safeCommonLen, targetLen);
         return relative.toString();
-    }
-
-    private static String[] splitChar(String s, char delim) {
-        int end = s.length();
-        while (end > 0 && s.charAt(end - 1) == delim) {
-            end--;
-        }
-        int count = 1;
-        for (int i = 0; i < end; i++) {
-            if (s.charAt(i) == delim) {
-                count++;
-            }
-        }
-        String[] out = new String[count];
-        int start = 0;
-        int idx = 0;
-        for (int i = 0; i < end; i++) {
-            if (s.charAt(i) == delim) {
-                out[idx++] = s.substring(start, i);
-                start = i + 1;
-            }
-        }
-        out[idx] = s.substring(start, end);
-        return out;
     }
 
     static public String getPlatformIndependentPath(String path) {
