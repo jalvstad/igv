@@ -136,13 +136,13 @@ public class SAMAlignment implements Alignment {
         this.end = record.getAlignmentEnd();   // might be modified later for soft clipping
         this.start = record.getAlignmentStart() - 1;   // might be modified later for soft clipping
 
-        if (record.getReadPairedFlag()) {
+        if ((this.flags & READ_PAIRED_FLAG) != 0) {
             String mateReferenceName = record.getMateReferenceName();
             String mateChr = genome == null ? mateReferenceName : genome.getCanonicalChrName(mateReferenceName);
             this.setMate(new ReadMate(mateChr,
                     record.getMateAlignmentStart() - 1,
-                    record.getMateNegativeStrandFlag(),
-                    record.getMateUnmappedFlag()));
+                    (this.flags & MATE_STRAND_FLAG) != 0,
+                    (this.flags & MATE_UNMAPPED_FLAG) != 0));
         }
 
         SAMFileHeader header = record.getHeader();
