@@ -117,6 +117,22 @@ public abstract class DataRenderer implements Renderer<LocusScore> {
      * @param context
      * @param arect
      */
+    private static final ThreadLocal<java.text.DecimalFormat> FMT_0 = ThreadLocal.withInitial(() -> {
+        java.text.DecimalFormat df = new java.text.DecimalFormat("0");
+        df.setRoundingMode(java.math.RoundingMode.HALF_UP);
+        return df;
+    });
+    private static final ThreadLocal<java.text.DecimalFormat> FMT_2 = ThreadLocal.withInitial(() -> {
+        java.text.DecimalFormat df = new java.text.DecimalFormat("0.00");
+        df.setRoundingMode(java.math.RoundingMode.HALF_UP);
+        return df;
+    });
+    private static final ThreadLocal<java.text.DecimalFormat> FMT_3 = ThreadLocal.withInitial(() -> {
+        java.text.DecimalFormat df = new java.text.DecimalFormat("0.000");
+        df.setRoundingMode(java.math.RoundingMode.HALF_UP);
+        return df;
+    });
+
     public static void drawScale(DataRange range, RenderContext context, Rectangle arect) {
         if (range != null && context.multiframe == false) {
             Graphics2D g = (Graphics2D) context.getGraphics().create();
@@ -128,10 +144,17 @@ public abstract class DataRenderer implements Renderer<LocusScore> {
             Font smallFont = FontManager.getFont(8);
             try {
                 g.setFont(smallFont);
-                String minString = range.getMinimum() == 0f ? "0" : String.format("%.3f", range.getMinimum());
-                String fmtString = range.getMaximum() > 10 ? "%.0f" : "%.2f";
-                String maxString = String.format(fmtString, range.getMaximum());
-                String scale = range.isFlipAxis() ? "[" + maxString + " - " + minString + "]" : "[" + minString + " - " + maxString + "]";
+                float minVal = range.getMinimum();
+                float maxVal = range.getMaximum();
+                String minString = minVal == 0f ? "0" : FMT_3.get().format(minVal);
+                String maxString = (maxVal > 10 ? FMT_0.get() : FMT_2.get()).format(maxVal);
+                StringBuilder sb = new StringBuilder(minString.length() + maxString.length() + 5).append('[');
+                if (range.isFlipAxis()) {
+                    sb.append(maxString).append(" - ").append(minString);
+                } else {
+                    sb.append(minString).append(" - ").append(maxString);
+                }
+                String scale = sb.append(']').toString();
                 // Erase behind the text so it stays legible over the data
                 FontMetrics fontMetrics = g.getFontMetrics();
                 Color textColor = g.getColor();
