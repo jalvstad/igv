@@ -166,9 +166,11 @@ abstract public class BaseAlignmentCounts implements AlignmentCounts {
             }
         } else {
             // No alignment blocks => no bases (e.g. .aln or .aligned files).  Just do total count.
-            for (int pos = alignmentStart; pos < alignmentEnd; pos++) {
-                byte q = 0;
-                incPositionCount(pos, (byte) 'n', q, alignment.isNegativeStrand());
+            int pStart = Math.max(start, alignmentStart);
+            int pEnd = Math.min(end, alignmentEnd);
+            boolean neg = alignment.isNegativeStrand();
+            for (int pos = pStart; pos < pEnd; pos++) {
+                incPositionCount(pos, (byte) 'n', (byte) 0, neg);
             }
         }
     }
