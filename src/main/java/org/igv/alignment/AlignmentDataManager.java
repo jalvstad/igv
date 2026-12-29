@@ -354,14 +354,24 @@ public class AlignmentDataManager implements IGVEventObserver {
         }
 
         // Search for simplex modifications (single strand read, e.g. C+m with no G-m)
-        Set<String> minusStranMods = allBaseModificationKeys.stream()
-                .filter(key -> key.getStrand() == '-')
-                .map(key -> key.getModification())
-                .collect(Collectors.toSet());
+        Set<String> minusStranMods = new HashSet<>();
+        for (BaseModificationKey key : allBaseModificationKeys) {
+            if (key.getStrand() == '-') {
+                minusStranMods.add(key.getModification());
+            }
+        }
         for (BaseModificationKey key : allBaseModificationKeys) {
             if (key.getStrand() == '+' && !minusStranMods.contains(key.getModification()))
                 simplexBaseModfications.add(key.getModification());
-            simplexBaseModfications.add("NONE_" + key.getCanonicalBase());  // Mix of simplex & duplex keys for same base not supported.
+            char cb = key.getCanonicalBase();
+            simplexBaseModfications.add(switch (cb) {
+                case 'A' -> "NONE_A";
+                case 'C' -> "NONE_C";
+                case 'G' -> "NONE_G";
+                case 'T' -> "NONE_T";
+                case 'N' -> "NONE_N";
+                default -> "NONE_" + cb;
+            });  // Mix of simplex & duplex keys for same base not supported.
         }
     }
 
