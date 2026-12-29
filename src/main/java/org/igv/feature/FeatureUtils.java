@@ -223,9 +223,23 @@ public class FeatureUtils {
             return -1;
         }
 
-        KeyClass key = new KeyClass(position);
-        int idx = Collections.binarySearch(features, key, FEATURE_START_COMPARATOR);
-        if (idx < 0) idx = -1 * idx;
+        int target = (int) position;
+        int low = 0;
+        int high = features.size() - 1;
+        int idx = -(low + 1);
+        while (low <= high) {
+            int mid = (low + high) >>> 1;
+            int cmp = features.get(mid).getStart() - target;
+            if (cmp < 0) {
+                low = mid + 1;
+            } else if (cmp > 0) {
+                high = mid - 1;
+            } else {
+                idx = mid;
+                break;
+            }
+        }
+        if (low > high) idx = low + 1;
         idx = Math.min(features.size() - 1, idx);
         while (idx > 0) {
             if (features.get(idx).getStart() < position) {
@@ -248,15 +262,26 @@ public class FeatureUtils {
     private static int getIndexCenterAfter(double position, List<? extends Feature> features) {
 
         Feature first = features.get(0);
-        Feature last = features.get(features.size() - 1);
         if (center(first) > position) {
             return 0;
         }
 
-        KeyClass key = new KeyClass(position);
-        int idx = Collections.binarySearch(features, key, FEATURE_CENTER_COMPARATOR);
-        if (idx < 0) idx = -1 * idx - 1;
-        return idx;
+        int target = ((int) position) * 2 + 1;
+        int low = 0;
+        int high = features.size() - 1;
+        while (low <= high) {
+            int mid = (low + high) >>> 1;
+            Feature f = features.get(mid);
+            int cmp = f.getStart() + f.getEnd() - target;
+            if (cmp < 0) {
+                low = mid + 1;
+            } else if (cmp > 0) {
+                high = mid - 1;
+            } else {
+                return mid;
+            }
+        }
+        return low;
     }
 
     /**
@@ -282,9 +307,27 @@ public class FeatureUtils {
             return features.size();
         }
 
-        KeyClass key = new KeyClass(position);
-        int idx = Collections.binarySearch(features, key, FEATURE_CENTER_COMPARATOR);
-        if (idx < 0) idx = -1 * idx;
+        int target = ((int) position) * 2 + 1;
+        int low = 0;
+        int high = features.size() - 1;
+        int idx;
+        while (true) {
+            if (low > high) {
+                idx = low + 1;
+                break;
+            }
+            int mid = (low + high) >>> 1;
+            Feature f = features.get(mid);
+            int cmp = f.getStart() + f.getEnd() - target;
+            if (cmp < 0) {
+                low = mid + 1;
+            } else if (cmp > 0) {
+                high = mid - 1;
+            } else {
+                idx = mid;
+                break;
+            }
+        }
         idx = Math.min(features.size() - 1, idx);
         return idx;
     }
