@@ -195,10 +195,15 @@ public class StringUtils {
      */
     public static URL encodeURLQueryString(URL url) throws MalformedURLException {
 
-        String[] parts = url.toExternalForm().split("\\?", 2);
+        String urlStr = url.toExternalForm();
+        int q = urlStr.indexOf('?');
+        if (q < 0) {
+            return url;
+        }
+        String queryPart = urlStr.substring(q + 1);
         //If there are percent signs we assume it's already url encoded
-        if (parts.length > 1 && !parts[1].contains("%")) {
-            String queryPart = parts[1];
+        if (!queryPart.contains("%")) {
+            String basePart = urlStr.substring(0, q);
             String[] params = queryPart.split("&");
             String[] encParms = new String[params.length];
             int ii = 0;
@@ -211,7 +216,7 @@ public class StringUtils {
                 encParms[ii++] = encString;
             }
             String encQuery = StringUtils.join(encParms, "&");
-            String newPath = parts[0] + "?" + encQuery;
+            String newPath = basePart + "?" + encQuery;
             url = new URL(newPath);
         }
 
