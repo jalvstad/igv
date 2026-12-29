@@ -333,7 +333,7 @@ public class PackedFeatures<T extends PackedFeature> {
         List<PackedFeature> features;
 
         public FeatureRow() {
-            this.features = new ArrayList(100);
+            this.features = new ArrayList<>(16);
         }
 
         public FeatureRow(List<? extends PackedFeature> features) {
