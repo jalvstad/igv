@@ -25,6 +25,12 @@ import java.util.regex.Pattern;
 public class HGVS {
 
     private static final Logger log = LogManager.getLogger(HGVS.class);
+    private static final Pattern GENOMIC_POS_PATTERN = Pattern.compile("^(\\d+)(?:_(\\d+))?");
+    private static final Pattern PROTEIN_POS_PATTERN = Pattern.compile("^[A-Za-z*]{0,3}(\\d+)(?:_[A-Za-z*]{0,3}(\\d+))?");
+    private static final Pattern NONCODING_POS_PATTERN = Pattern.compile("^(-?\\d+)([+-]\\d+)?(?:_(-?\\d+)([+-]\\d+)?)?");
+    private static final Pattern CODING_POS_PATTERN = Pattern.compile("^([-*]?)(\\d+)([+-]\\d+)?(?:_([-*]?)(\\d+)([+-]\\d+)?)?");
+    private static final Pattern SUBSTITUTION_PATTERN = Pattern.compile("^([ACGTU])>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HGVS_CN_DEL_PATTERN = Pattern.compile(":c\\.(?:.*_)?(\\d+)del");
 
     public static boolean isValidHGVS(String notation) {
         if (notation == null) return false;
@@ -93,7 +99,7 @@ public class HGVS {
         switch (type) {
             case "g": {
                 // Handle both single positions (123) and ranges (123_456)
-                Matcher matcher = Pattern.compile("^(\\d+)(?:_(\\d+))?").matcher(positionPart);
+                Matcher matcher = GENOMIC_POS_PATTERN.matcher(positionPart);
                 if (!matcher.find()) return null;
                 if (isIncomplete(positionPart, matcher)) return incompleteResult(hgvs);
                 int start = Integer.parseInt(matcher.group(1));
@@ -109,7 +115,7 @@ public class HGVS {
                 if (transcript == null) return null;
 
                 // Regex to capture first and optional second numeric protein positions (skip AA labels)
-                Matcher pm = Pattern.compile("^[A-Za-z*]{0,3}(\\d+)(?:_[A-Za-z*]{0,3}(\\d+))?").matcher(positionPart);
+                Matcher pm = PROTEIN_POS_PATTERN.matcher(positionPart);
                 if (!pm.find()) return null;
                 int p1 = Integer.parseInt(pm.group(1));
                 String p2Str = pm.group(2);
@@ -158,7 +164,7 @@ public class HGVS {
                 if (transcript == null) return null;
 
                 // Each end of the range has an optional intronic offset (e.g., n.123, n.123_456, n.-7080_-1781, n.123+5_200-3)
-                Matcher matcher = Pattern.compile("^(-?\\d+)([+-]\\d+)?(?:_(-?\\d+)([+-]\\d+)?)?").matcher(positionPart);
+                Matcher matcher = NONCODING_POS_PATTERN.matcher(positionPart);
                 if (!matcher.find()) return null;
                 if (isIncomplete(positionPart, matcher)) return incompleteResult(hgvs);
 
@@ -191,7 +197,7 @@ public class HGVS {
 
                 // Each end of the range has an optional 5' UTR (-) or 3' UTR (*) prefix and an optional intronic
                 // offset (e.g., c.215, c.-211-1058, c.*526_*529, c.-5_10, c.96+1_97-1)
-                Matcher matcher = Pattern.compile("^([-*]?)(\\d+)([+-]\\d+)?(?:_([-*]?)(\\d+)([+-]\\d+)?)?").matcher(positionPart);
+                Matcher matcher = CODING_POS_PATTERN.matcher(positionPart);
                 if (!matcher.find()) return null;
                 if (isIncomplete(positionPart, matcher)) return incompleteResult(hgvs);
 
@@ -356,7 +362,7 @@ public class HGVS {
     private static SearchCommand.SearchResult createResult(String hgvs, String variant, Genome genome, String accession,
                                                            BasicFeature transcript, String chr, int start, int end) {
 
-        Matcher matcher = Pattern.compile("^([ACGTU])>", Pattern.CASE_INSENSITIVE).matcher(variant);
+        Matcher matcher = SUBSTITUTION_PATTERN.matcher(variant);
         byte[] sequence = end - start == 1 && matcher.find() ? genome.getSequence(chr, start, end) : null;
         if (sequence != null && sequence.length == 1) {
             boolean negative = transcript != null && transcript.getStrand() == Strand.NEGATIVE;
@@ -498,7 +504,7 @@ public class HGVS {
             // Unaligned bases at the start of the transcript, e.g. "Transcript Skip: first213del", c.-183_30del
             if (diff.getName() != null && diff.getName().startsWith("Transcript Skip: first")) {
                 if (coding) {
-                    Matcher matcher = Pattern.compile(":c\\.(?:.*_)?(\\d+)del").matcher(diff.getAttribute("hgvsCN"));
+                    Matcher matcher = HGVS_CN_DEL_PATTERN.matcher(diff.getAttribute("hgvsCN"));
                     if (matcher.find()) gaps.merge(0, Integer.parseInt(matcher.group(1)), Integer::sum);
                 } else {
                     gaps.merge(0, Integer.parseInt(diff.getAttribute("txEnd")), Integer::sum);
