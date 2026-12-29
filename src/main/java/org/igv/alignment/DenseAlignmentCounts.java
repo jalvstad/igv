@@ -160,10 +160,10 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
             return 0;
         } else {
             b = toUpperCase(b);
-            if (!posCounts.containsKey(b) || !negCounts.containsKey(b)) {
+            if (posCountsTable[b & 0xFF] == null || negCountsTable[b & 0xFF] == null) {
                 return 0;
             }
-            return posCounts.get(b)[offset] + negCounts.get(b)[offset];
+            return posCountsTable[b & 0xFF][offset] + negCountsTable[b & 0xFF][offset];
         }
     }
 
@@ -176,7 +176,7 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
             return 0;
         } else {
             b = toUpperCase(b);  //   "toUppercase"
-            return negCounts.get(b)[offset];
+            return negCountsTable[b & 0xFF][offset];
         }
     }
 
@@ -189,7 +189,7 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
             return 0;
         } else {
             b = toUpperCase(b);
-            return posCounts.get(b)[offset];
+            return posCountsTable[b & 0xFF][offset];
         }
     }
 
@@ -225,8 +225,8 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
             return 32;
         } else {
             b = toUpperCase(b);
-            if (qualities.containsKey(b)) {
-                return qualities.get(b)[offset];
+            if (qualitiesTable[b & 0xFF] != null) {
+                return qualitiesTable[b & 0xFF][offset];
             } else {
                 log.error("Unknown nucleotide: " + b);
                 return 0;
@@ -264,7 +264,10 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
         int start = block.getStart();
         ByteSubarray bases = block.getBases();
         if (bases != null) {
-            for (int i = 0; i < bases.length; i++) {
+            // Only positions inside [this.start, this.start + nPts) are counted; clamp the loop to that range
+            final int iFrom = Math.max(0, this.start - start);
+            final int iTo = Math.min(bases.length, this.start + nPts - start);
+            for (int i = iFrom; i < iTo; i++) {
                 int pos = start + i;
                 byte q = block.getQuality(i);
                 byte n = bases.getByte(i);
