@@ -45,9 +45,11 @@ public class TDFUtils {
             }
             for (String dsName : reader.getDatasetNames()) {
 
-                String[] tokens = dsName.split("/");
-                String chrName = tokens[1];
-                if (!chrName.equals(Globals.CHR_ALL) && dsName.contains("raw")) {
+                if (dsName.contains("raw")) {
+                    int s1 = dsName.indexOf('/');
+                    int s2 = s1 >= 0 ? dsName.indexOf('/', s1 + 1) : -1;
+                    String chrName = dsName.substring(s1 + 1, s2 >= 0 ? s2 : dsName.length());
+                    if (!chrName.equals(Globals.CHR_ALL)) {
 
                     TDFDataset ds = reader.getDataset(dsName);
                     for (int i = 0; i < ds.nTiles; i++) {
@@ -55,6 +57,7 @@ public class TDFUtils {
                         if (tile != null) {
                             dumpTileData(reader, chrName, tile, ps);
                         }
+                    }
                     }
                 }
             }
