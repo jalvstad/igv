@@ -8,7 +8,7 @@ import java.util.Objects;
 public class InsertionMarker {
 
     public int position;
-    public int size;
+    public volatile int size;
 
     public InsertionMarker(int position, int size) {
         this.position = position;

@@ -4,7 +4,7 @@ import org.igv.feature.genome.Genome;
 import org.igv.feature.genome.GenomeManager;
 
 import java.util.*;
-import java.util.stream.Collectors;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Created by jrobinso on 12/22/16.
@@ -25,23 +25,30 @@ public class InsertionManager {
     }
 
     private InsertionManager() {
-        this.insertionMaps = Collections.synchronizedMap(new HashMap<>(100));
-        this.selectedInsertions = Collections.synchronizedMap(new HashMap<>(100));
+        this.insertionMaps = new ConcurrentHashMap<>(100);
+        this.selectedInsertions = new ConcurrentHashMap<>(100);
     }
 
     public void clear() {
         this.insertionMaps.clear();
-        this.selectedInsertions.clear();;
+        this.selectedInsertions.clear();
         this.selectedInsertion = null;
     }
 
     public List<InsertionMarker> getInsertions(String chrName, double start, double end) {
+        if (chrName == null) return null;
 
         Map<Integer, InsertionMarker> insertionMap = insertionMaps.get(chrName);
-        if(insertionMap == null ) return null;
+        if (insertionMap == null) return null;
 
-        return insertionMap.values().stream().filter(im -> im.position + im.size >= start && im.position <= end).collect(Collectors.toList());
-
+        // Avoid Stream/Collectors overhead on every RulerPanel repaint
+        List<InsertionMarker> result = new ArrayList<>();
+        for (InsertionMarker im : insertionMap.values()) {
+            if (im.position + im.size >= start && im.position <= end) {
+                result.add(im);
+            }
+        }
+        return result;
     }
 
     public void setSelected(InsertionMarker insertionMarker) {
@@ -50,26 +57,25 @@ public class InsertionManager {
 
     public synchronized void processAlignments(String chr, List<Alignment> alignments) {
 
-        Genome genome = GenomeManager.getInstance().getCurrentGenome();
-        chr = genome == null ? chr : genome.getCanonicalChrName(chr);
-
-        Map<Integer, InsertionMarker> insertionMap = insertionMaps.get(chr);
-        if(insertionMap == null) {
-            insertionMap =  Collections.synchronizedMap(new HashMap<>());
-            insertionMaps.put(chr, insertionMap);
-        }
-
+        // Defer chromosome lookup and map creation until an alignment actually has insertions
+        Map<Integer, InsertionMarker> insertionMap = null;
         for (Alignment a : alignments) {
             AlignmentBlock[] blocks = a.getInsertions();
-            if (blocks != null) {
+            if (blocks != null && blocks.length > 0) {
+                if (insertionMap == null) {
+                    Genome genome = GenomeManager.getInstance().getCurrentGenome();
+                    chr = genome == null ? chr : genome.getCanonicalChrName(chr);
+                    if (chr == null) return;
+                    insertionMap = insertionMaps.computeIfAbsent(chr, k -> new ConcurrentHashMap<>());
+                }
                 for (AlignmentBlock block : blocks) {
-                    Integer key = block.getStart();
-                    InsertionMarker insertionMarker = insertionMap.get(key);
+                    int start = block.getStart();
+                    int length = block.getLength();
+                    InsertionMarker insertionMarker = insertionMap.get(start);
                     if (insertionMarker == null) {
-                        insertionMarker = new InsertionMarker(block.getStart(), block.getLength());
-                        insertionMap.put(key, insertionMarker);
-                    } else {
-                        insertionMarker.size = Math.max(insertionMarker.size, block.getLength());
+                        insertionMap.put(start, new InsertionMarker(start, length));
+                    } else if (length > insertionMarker.size) {
+                        insertionMarker.size = length;
                     }
                 }
             }
