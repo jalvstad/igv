@@ -282,6 +282,42 @@ public class AlignmentRenderer {
         g7.setStroke(new BasicStroke(1.0f));
     }
 
+    record ReferenceSlice(byte[] bases, int start, int end) {}
+
+    private int computeClipPad(RenderContext context, int rowHeight, double locScale) {
+        // Large insertion labels are centred on the insertion and can extend half their width past the alignment
+        final int labelH = Math.max(1, rowHeight - rowMargin(this.track.getRowHeight()));
+        final int labelPad = context.getGraphics().getFontMetrics(FontManager.getFont(Font.BOLD, labelH - 2)).stringWidth("0,000,000") / 2 + 5;
+        return Math.max(clipPadPx(locScale), labelPad);
+    }
+
+    private static boolean canUseReferenceSlice(double locScale, RenderOptions renderOptions) {
+        return locScale < 100
+                && !AlignmentTrack.isBisulfiteColorType(renderOptions.getColorOption())
+                && (renderOptions.isShowMismatches() || renderOptions.isShowAllBases());
+    }
+
+    ReferenceSlice fetchReferenceSlice(RenderContext context, Rectangle rect, int rowHeight, RenderOptions renderOptions) {
+        final double locScale = context.getScale();
+        if (!canUseReferenceSlice(locScale, renderOptions)) {
+            return null;
+        }
+        final Rectangle clip = context.getGraphics().getClipBounds();
+        final int clipPad = computeClipPad(context, rowHeight, locScale);
+        final double minX = clip == null ? rect.x : Math.max(rect.x, clip.getMinX() - clipPad);
+        final double maxX = clip == null ? rect.getMaxX() : Math.min(rect.getMaxX(), clip.getMaxX() + clipPad);
+        final double bpStart = context.getOrigin();
+        final int bpEnd = (int) Math.ceil(context.getEndLocation());
+        final int sliceStart = Math.max(0, Math.max((int) Math.floor(bpStart), (int) Math.floor(bpStart + minX * locScale) - 1));
+        final int sliceEnd = Math.min(bpEnd, (int) Math.ceil(bpStart + maxX * locScale) + 1);
+        if (sliceEnd <= sliceStart) {
+            return null;
+        }
+        Genome genome = GenomeManager.getInstance().getCurrentGenome();
+        byte[] bases = genome == null ? null : genome.getSequence(context.getChr(), sliceStart, sliceEnd);
+        return new ReferenceSlice(bases, sliceStart, sliceEnd);
+    }
+
     /**
      * Render a row of alignments in the given rectangle.
      */
@@ -290,6 +326,17 @@ public class AlignmentRenderer {
                                  RenderContext context,
                                  Rectangle rowRect,
                                  RenderOptions renderOptions
+    ) {
+        ReferenceSlice slice = fetchReferenceSlice(context, rowRect, rowRect.height, renderOptions);
+        renderAlignments(alignments, alignmentCounts, context, rowRect, renderOptions, slice);
+    }
+
+    void renderAlignments(List<Alignment> alignments,
+                          AlignmentCounts alignmentCounts,
+                          RenderContext context,
+                          Rectangle rowRect,
+                          RenderOptions renderOptions,
+                          ReferenceSlice referenceSlice
     ) {
 
         initializeGraphics(context);
@@ -323,10 +370,7 @@ public class AlignmentRenderer {
             // Narrow horizontal bounds to the dirty clip so partial repaints skip off-clip alignments
             // Use the graphics clip, expanded insertion frames translate the graphics but not the context clip
             final Rectangle clip = context.getGraphics().getClipBounds();
-            // Large insertion labels are centred on the insertion and can extend half their width past the alignment
-            final int labelH = Math.max(1, rowRect.height - rowMargin(this.track.getRowHeight()));
-            final int labelPad = context.getGraphics().getFontMetrics(FontManager.getFont(Font.BOLD, labelH - 2)).stringWidth("0,000,000") / 2 + 5;
-            final int clipPad = Math.max(clipPadPx(locScale), labelPad);
+            final int clipPad = computeClipPad(context, rowRect.height, locScale);
             final double minX = clip == null ? rowRect.x : Math.max(rowRect.x, clip.getMinX() - clipPad);
             final double maxX = clip == null ? rowRect.getMaxX() : Math.min(rowRect.getMaxX(), clip.getMaxX() + clipPad);
 
@@ -382,11 +426,11 @@ public class AlignmentRenderer {
                     g.fillRect((int) pixelStart, y, w, h);
                     lastPixelDrawn = (int) pixelStart + w;
                 } else if (alignment instanceof PairedAlignment) {
-                    drawPairedAlignment((PairedAlignment) alignment, rowRect, context, renderOptions, margin, alignmentCounts, minX, maxX);
+                    drawPairedAlignment((PairedAlignment) alignment, rowRect, context, renderOptions, margin, alignmentCounts, minX, maxX, referenceSlice);
                 } else if (alignment instanceof LinkedAlignment) {
-                    drawLinkedAlignment((LinkedAlignment) alignment, rowRect, context, renderOptions, margin, alignmentCounts, minX, maxX);
+                    drawLinkedAlignment((LinkedAlignment) alignment, rowRect, context, renderOptions, margin, alignmentCounts, minX, maxX, referenceSlice);
                 } else {
-                    drawAlignment(alignment, rowRect, context, alignmentColor, renderOptions, margin, alignmentCounts, false, minX, maxX);
+                    drawAlignment(alignment, rowRect, context, alignmentColor, renderOptions, margin, alignmentCounts, false, minX, maxX, referenceSlice);
                 }
             }
 
@@ -413,7 +457,8 @@ public class AlignmentRenderer {
     private void drawLinkedAlignment(LinkedAlignment alignment, Rectangle rowRect, RenderContext context,
                                      RenderOptions renderOptions, int margin,
                                      AlignmentCounts alignmentCounts,
-                                     double clipMinPx, double clipMaxPx) {
+                                     double clipMinPx, double clipMaxPx,
+                                     ReferenceSlice referenceSlice) {
 
         double origin = context.getOrigin();
         double locScale = context.getScale();
@@ -444,7 +489,7 @@ public class AlignmentRenderer {
                     if (mixedStrand) alignmentColor = posStrandColor;
                     overlapped = i < barcodedAlignments.size() - 1 && al.getAlignmentEnd() > barcodedAlignments.get(i + 1).getAlignmentStart();
                 }
-                drawAlignment(al, rowRect, context, alignmentColor, renderOptions, margin, alignmentCounts, overlapped, clipMinPx, clipMaxPx);
+                drawAlignment(al, rowRect, context, alignmentColor, renderOptions, margin, alignmentCounts, overlapped, clipMinPx, clipMaxPx, referenceSlice);
             }
         }
     }
@@ -519,7 +564,8 @@ public class AlignmentRenderer {
             int margin,
             AlignmentCounts alignmentCounts,
             double clipMinPx,
-            double clipMaxPx) {
+            double clipMaxPx,
+            ReferenceSlice referenceSlice) {
 
         double locScale = context.getScale();
 
@@ -532,7 +578,7 @@ public class AlignmentRenderer {
         Graphics2D g = context.getGraphics2D("ALIGNMENT");
         g.setColor(alignmentColor1);
 
-        drawAlignment(pair.firstAlignment, rowRect, context, alignmentColor1, renderOptions, margin, alignmentCounts, overlapped, clipMinPx, clipMaxPx);
+        drawAlignment(pair.firstAlignment, rowRect, context, alignmentColor1, renderOptions, margin, alignmentCounts, overlapped, clipMinPx, clipMaxPx, referenceSlice);
 
         //If the paired alignment is in memory, we draw it.
         //However, we get the coordinates from the first alignment
@@ -542,7 +588,7 @@ public class AlignmentRenderer {
             }
             g.setColor(alignmentColor2);
 
-            drawAlignment(pair.secondAlignment, rowRect, context, alignmentColor2, renderOptions, margin, alignmentCounts, overlapped, clipMinPx, clipMaxPx);
+            drawAlignment(pair.secondAlignment, rowRect, context, alignmentColor2, renderOptions, margin, alignmentCounts, overlapped, clipMinPx, clipMaxPx, referenceSlice);
         } else {
             return;
         }
@@ -578,7 +624,8 @@ public class AlignmentRenderer {
             AlignmentCounts alignmentCounts,
             boolean overlapped,
             double clipMinPx,
-            double clipMaxPx) {
+            double clipMaxPx,
+            ReferenceSlice referenceSlice) {
 
         AlignmentBlock[] blocks = alignment.getAlignmentBlocks();
 
@@ -842,6 +889,9 @@ public class AlignmentRenderer {
                 final int effectiveClipEnd = bisulfiteMode ? (int) Math.ceil(bpEnd)
                         : Math.min((int) Math.ceil(bpEnd), (int) Math.ceil(bpStart + clipMaxPx * locScale) + 1);
 
+                final boolean useSlice = !bisulfiteMode && referenceSlice != null;
+                Genome genome = null;
+
                 for (AlignmentBlock block : alignment.getAlignmentBlocks()) {
 
                     boolean haveBases = (block.hasBases() && block.getLength() > 0);
@@ -857,11 +907,30 @@ public class AlignmentRenderer {
                         continue;
                     }
 
+                    final int s = Math.max(start, effectiveClipStart);
+                    final int e = Math.min(end, effectiveClipEnd);
+                    if (s >= e) {
+                        continue;
+                    }
+
                     boolean isSoftClip = block.isSoftClip();
 
-                    // Get the reference sequence
-                    Genome genome = GenomeManager.getInstance().getCurrentGenome();
-                    final byte[] reference = isSoftClip ? softClippedReference : genome.getSequence(chr, start, end);
+                    // Get the reference sequence, reusing the per-frame slice when it covers [s, e)
+                    final byte[] reference;
+                    final int refStart;
+                    if (isSoftClip) {
+                        reference = softClippedReference;
+                        refStart = start;
+                    } else if (useSlice && s >= referenceSlice.start() && e <= referenceSlice.end()) {
+                        reference = referenceSlice.bases();
+                        refStart = referenceSlice.start();
+                    } else {
+                        if (genome == null) {
+                            genome = GenomeManager.getInstance().getCurrentGenome();
+                        }
+                        reference = genome == null ? null : genome.getSequence(chr, start, end);
+                        refStart = start;
+                    }
 
                     if (reference == null && !showAllBases) {
                         continue;   // No reference to compare to.
@@ -880,13 +949,12 @@ public class AlignmentRenderer {
                     }
 
                     ByteSubarray blockBases = block.getBases();
-                    final int s = Math.max(start, effectiveClipStart);
-                    final int e = Math.min(end, effectiveClipEnd);
                     for (int loc = s; loc < e; loc++) {
 
                         int idx = loc - start;
+                        int refIdx = loc - refStart;
 
-                        boolean misMatch = AlignmentUtils.isMisMatch(reference, blockBases, isSoftClip, idx);
+                        boolean misMatch = AlignmentUtils.isMisMatch(reference, blockBases, isSoftClip, idx, refIdx);
 
                         // if base is modified paint rectangle
                         if (showAllBases || (!bisulfiteMode && misMatch) ||
@@ -927,7 +995,7 @@ public class AlignmentRenderer {
                                     isSoftClip ||
                                     bisulfiteMode ||
                                     // In "quick consensus" mode, only show mismatches at positions with a consistent alternative basepair.
-                                    (!quickConsensus || alignmentCounts.isConsensusMismatch(loc, reference[idx], chr, snpThreshold));
+                                    (!quickConsensus || alignmentCounts.isConsensusMismatch(loc, reference[refIdx], chr, snpThreshold));
                             if (showBase) {
                                 BaseRenderer.drawBase(gAlignment, color, c, pX, pY, dX, dY - margin, bisulfiteMode, bisstatus);
                             }

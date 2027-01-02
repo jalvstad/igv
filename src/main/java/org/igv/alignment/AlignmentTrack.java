@@ -647,6 +647,8 @@ public class AlignmentTrack extends AbstractTrack implements IGVEventObserver {
         int nGroups = groups.size();
         int groupNumber = 0;
         GroupOption groupOption = renderOptions.getGroupByOption();
+        boolean fetchedReference = false;
+        AlignmentRenderer.ReferenceSlice referenceSlice = null;
         for (Map.Entry<String, List<Row>> entry : groups.entrySet()) {
 
             groupNumber++;
@@ -661,8 +663,12 @@ public class AlignmentTrack extends AbstractTrack implements IGVEventObserver {
                 }
 
                 if (y + intH > clipBounds.y) {
+                    if (!fetchedReference) {
+                        referenceSlice = renderer.fetchReferenceSlice(context, alignmentsRect, intH, renderOptions);
+                        fetchedReference = true;
+                    }
                     Rectangle rowRectangle = new Rectangle(alignmentsRect.x, (int) y, alignmentsRect.width, intH);
-                    renderer.renderAlignments(row.alignments, alignmentCounts, context, rowRectangle, renderOptions);
+                    renderer.renderAlignments(row.alignments, alignmentCounts, context, rowRectangle, renderOptions, referenceSlice);
                     row.y = y;
                     row.h = intH;
                 }
