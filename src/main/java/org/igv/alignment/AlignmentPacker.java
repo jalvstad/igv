@@ -175,12 +175,7 @@ public class AlignmentPacker {
                 // these alignments to the first bucket.
                 int bucketNumber = Math.max(0, al.getStart() - curRangeStart);
                 if (bucketNumber < bucketCollection.getBucketCount()) {
-                    PriorityQueue<Alignment> bucket = bucketCollection.get(bucketNumber);
-                    if (bucket == null) {
-                        bucket = new PriorityQueue<Alignment>(5, lengthComparator);
-                        bucketCollection.set(bucketNumber, bucket);
-                    }
-                    bucket.add(alignment);
+                    bucketCollection.add(bucketNumber, alignment);
                     totalCount++;
                 } else {
                     log.debug("Alignment out of bounds. name: " + alignment.getReadName() + " startPos:" + alignment.getStart());
@@ -559,9 +554,7 @@ public class AlignmentPacker {
 
         Range getRange();
 
-        void set(int idx, PriorityQueue<Alignment> bucket);
-
-        PriorityQueue<Alignment> get(int idx);
+        void add(int idx, Alignment alignment);
 
         Alignment pollNext(int bucketNumber);
 
@@ -577,26 +570,30 @@ public class AlignmentPacker {
     static class DenseBucketCollection implements BucketCollection {
 
         Range range;
-        final PriorityQueue[] bucketArray;
+        // Each slot stores a single Alignment directly and promotes to a PriorityQueue on collision
+        final Object[] bucketArray;
         final BitSet occupied;
 
         DenseBucketCollection(int bucketCount, Range range) {
-            this.bucketArray = new PriorityQueue[bucketCount];
+            this.bucketArray = new Object[bucketCount];
             this.occupied = new BitSet(bucketCount);
             this.range = range;
         }
 
-        public void set(int idx, PriorityQueue<Alignment> bucket) {
-            bucketArray[idx] = bucket;
-            if (bucket != null) {
+        @SuppressWarnings("unchecked")
+        public void add(int idx, Alignment alignment) {
+            Object existing = bucketArray[idx];
+            if (existing == null) {
+                bucketArray[idx] = alignment;
                 occupied.set(idx);
+            } else if (existing instanceof PriorityQueue) {
+                ((PriorityQueue<Alignment>) existing).add(alignment);
             } else {
-                occupied.clear(idx);
+                PriorityQueue<Alignment> queue = new PriorityQueue<>(5, lengthComparator);
+                queue.add((Alignment) existing);
+                queue.add(alignment);
+                bucketArray[idx] = queue;
             }
-        }
-
-        public PriorityQueue<Alignment> get(int idx) {
-            return bucketArray[idx];
         }
 
         public int getBucketCount() {
@@ -610,6 +607,7 @@ public class AlignmentPacker {
         /**
          * Remove and return the next alignment from the first occupied bucket at or after bucketNumber.
          */
+        @SuppressWarnings("unchecked")
         public Alignment pollNext(int bucketNumber) {
 
             if (bucketNumber < 0) {
@@ -617,26 +615,23 @@ public class AlignmentPacker {
                 bucketNumber = 0;
             }
 
-            while (bucketNumber < bucketArray.length) {
-                int idx = occupied.nextSetBit(bucketNumber);
-                if (idx < 0 || idx >= bucketArray.length) {
-                    return null;
-                }
-                PriorityQueue<Alignment> bucket = bucketArray[idx];
-                if (bucket == null || bucket.isEmpty()) {
-                    bucketArray[idx] = null;
-                    occupied.clear(idx);
-                    bucketNumber = idx + 1;
-                    continue;
-                }
-                Alignment alignment = bucket.remove();
-                if (bucket.isEmpty()) {
+            int idx = occupied.nextSetBit(bucketNumber);
+            if (idx < 0 || idx >= bucketArray.length) {
+                return null;
+            }
+            Object bucket = bucketArray[idx];
+            if (bucket instanceof PriorityQueue) {
+                PriorityQueue<Alignment> queue = (PriorityQueue<Alignment>) bucket;
+                Alignment alignment = queue.remove();
+                if (queue.isEmpty()) {
                     bucketArray[idx] = null;
                     occupied.clear(idx);
                 }
                 return alignment;
             }
-            return null;
+            bucketArray[idx] = null;
+            occupied.clear(idx);
+            return (Alignment) bucket;
         }
 
         public void finishedAdding() {
@@ -653,26 +648,30 @@ public class AlignmentPacker {
 
         Range range;
         boolean finished = false;
-        final TreeMap<Integer, PriorityQueue<Alignment>> buckets;
+        // Each entry stores a single Alignment directly and promotes to a PriorityQueue on collision
+        final TreeMap<Integer, Object> buckets;
 
         SparseBucketCollection(Range range) {
             this.range = range;
             this.buckets = new TreeMap<>();
         }
 
-        public void set(int idx, PriorityQueue<Alignment> bucket) {
+        @SuppressWarnings("unchecked")
+        public void add(int idx, Alignment alignment) {
             if (finished) {
                 log.error("Error: bucket added after finishAdding() called");
             }
-            if (bucket != null) {
-                buckets.put(idx, bucket);
-            } else {
-                buckets.remove(idx);
+            Object existing = buckets.putIfAbsent(idx, alignment);
+            if (existing != null) {
+                if (existing instanceof PriorityQueue) {
+                    ((PriorityQueue<Alignment>) existing).add(alignment);
+                } else {
+                    PriorityQueue<Alignment> queue = new PriorityQueue<>(5, lengthComparator);
+                    queue.add((Alignment) existing);
+                    queue.add(alignment);
+                    buckets.put(idx, queue);
+                }
             }
-        }
-
-        public PriorityQueue<Alignment> get(int idx) {
-            return buckets.get(idx);
         }
 
         public Range getRange() {
@@ -686,23 +685,23 @@ public class AlignmentPacker {
          *                     of this packing interval
          * @return the next alignment at or after bucketNumber, or null if there are none.
          */
+        @SuppressWarnings("unchecked")
         public Alignment pollNext(int bucketNumber) {
-            while (true) {
-                Map.Entry<Integer, PriorityQueue<Alignment>> entry = buckets.ceilingEntry(bucketNumber);
-                if (entry == null) {
-                    return null;
-                }
-                PriorityQueue<Alignment> bucket = entry.getValue();
-                if (bucket.isEmpty()) {
-                    buckets.remove(entry.getKey());
-                    continue;
-                }
-                Alignment alignment = bucket.remove();
-                if (bucket.isEmpty()) {
+            Map.Entry<Integer, Object> entry = buckets.ceilingEntry(bucketNumber);
+            if (entry == null) {
+                return null;
+            }
+            Object bucket = entry.getValue();
+            if (bucket instanceof PriorityQueue) {
+                PriorityQueue<Alignment> queue = (PriorityQueue<Alignment>) bucket;
+                Alignment alignment = queue.remove();
+                if (queue.isEmpty()) {
                     buckets.remove(entry.getKey());
                 }
                 return alignment;
             }
+            buckets.remove(entry.getKey());
+            return (Alignment) bucket;
         }
 
         public void finishedAdding() {

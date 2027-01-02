@@ -30,31 +30,97 @@ public class AlignmentPackerTest extends AbstractHeadlessTest {
         Alignment r2 = createRead(header, "r2", 3, "20M");
         Alignment r3 = createRead(header, "r3", 11, "10M");
 
-        Comparator<Alignment> byLength = Comparator.comparingInt(a -> -(a.getEnd() - a.getStart()));
-        PriorityQueue<Alignment> bucket2 = new PriorityQueue<>(byLength);
-        bucket2.add(r1);
-        bucket2.add(r2);
-        collection.set(2, bucket2);
-        // Empty bucket should be skipped and cleaned up during pollNext
-        collection.set(5, new PriorityQueue<>(byLength));
-        PriorityQueue<Alignment> bucket10 = new PriorityQueue<>(byLength);
-        bucket10.add(r3);
-        collection.set(10, bucket10);
+        // Multi-read bucket promotes to PriorityQueue and returns longest read first
+        collection.add(2, r1);
+        collection.add(2, r2);
+        // Singleton bucket avoids PriorityQueue allocation
+        collection.add(10, r3);
         collection.finishedAdding();
 
         // Negative bucketNumber clamps cleanly to the first occupied bucket
         assertSame(r2, collection.pollNext(-3));
-        assertNotNull(collection.get(2));
         assertSame(r1, collection.pollNext(0));
-        assertNull(collection.get(2));
 
-        // Advances past stale empty bucket 5 to bucket 10 and drains it
+        // Advances past empty buckets to singleton bucket 10 and drains it
         assertSame(r3, collection.pollNext(2));
-        assertNull(collection.get(5));
-        assertNull(collection.get(10));
 
         assertNull(collection.pollNext(0));
         assertNull(collection.pollNext(100));
+    }
+
+    @Test
+    public void testPackAlignmentsSortedEqualStartAndOutOfOrder() {
+        SAMFileHeader header = createHeader(2000);
+
+        // Equal-start reads with distinct lengths (short before long) plus downstream singleton reads
+        List<Alignment> sorted = Arrays.asList(
+                createRead(header, "s_short", 101, "20M"),
+                createRead(header, "s_long", 101, "50M"),
+                createRead(header, "s_mid", 101, "35M"),
+                createRead(header, "d1", 123, "20M"),
+                createRead(header, "d2", 138, "20M"),
+                createRead(header, "d3", 153, "20M")
+        );
+
+        AlignmentInterval sortedInterval = new AlignmentInterval(
+                "chr1", 0, 2000, sorted, EmptyAlignmentCounts.getInstance(), null, null, null);
+        RenderOptions options = new RenderOptions(null);
+        List<Row> sortedRows = new AlignmentPacker()
+                .packAlignments(sortedInterval, options, null, Track.DisplayMode.EXPANDED)
+                .get("");
+
+        // Longest read at start=100 packs into row 0, then mid in row 1, then short in row 2
+        assertEquals(3, sortedRows.size());
+        assertEquals(List.of("s_long", "d3"), readNames(sortedRows.get(0)));
+        assertEquals(List.of("s_mid", "d2"), readNames(sortedRows.get(1)));
+        assertEquals(List.of("s_short", "d1"), readNames(sortedRows.get(2)));
+        assertNonOverlapping(sortedRows);
+
+        // Out-of-order input (same reads, keeping min-start anchor at index 0) packs identically
+        List<Alignment> outOfOrder = Arrays.asList(
+                sorted.get(0),
+                sorted.get(5),
+                sorted.get(2),
+                sorted.get(3),
+                sorted.get(1),
+                sorted.get(4)
+        );
+        AlignmentInterval outOfOrderInterval = new AlignmentInterval(
+                "chr1", 0, 2000, outOfOrder, EmptyAlignmentCounts.getInstance(), null, null, null);
+        List<Row> outOfOrderRows = new AlignmentPacker()
+                .packAlignments(outOfOrderInterval, options, null, Track.DisplayMode.EXPANDED)
+                .get("");
+
+        assertEquals(sortedRows.size(), outOfOrderRows.size());
+        for (int i = 0; i < sortedRows.size(); i++) {
+            assertEquals(readNames(sortedRows.get(i)), readNames(outOfOrderRows.get(i)));
+        }
+        assertNonOverlapping(outOfOrderRows);
+
+        // Equal-start, equal-length reads preserve exact PriorityQueue tie-breaking order
+        List<Alignment> equalLen = Arrays.asList(
+                createRead(header, "eq1", 101, "30M"),
+                createRead(header, "eq2", 101, "30M"),
+                createRead(header, "eq3", 101, "30M")
+        );
+        AlignmentInterval equalLenInterval = new AlignmentInterval(
+                "chr1", 0, 2000, equalLen, EmptyAlignmentCounts.getInstance(), null, null, null);
+        List<Row> equalLenRows = new AlignmentPacker()
+                .packAlignments(equalLenInterval, options, null, Track.DisplayMode.EXPANDED)
+                .get("");
+
+        assertEquals(3, equalLenRows.size());
+        assertEquals(List.of("eq1"), readNames(equalLenRows.get(0)));
+        assertEquals(List.of("eq3"), readNames(equalLenRows.get(1)));
+        assertEquals(List.of("eq2"), readNames(equalLenRows.get(2)));
+    }
+
+    private static List<String> readNames(Row row) {
+        List<String> names = new ArrayList<>(row.alignments.size());
+        for (Alignment al : row.alignments) {
+            names.add(al.getReadName());
+        }
+        return names;
     }
 
     @Test
