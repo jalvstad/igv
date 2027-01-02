@@ -58,12 +58,26 @@ abstract public class BaseAlignmentCounts implements AlignmentCounts {
 
     }
 
+    protected static final byte[] DEFAULT_BASES = {'A', 'T', 'C', 'G', 'N'};
+
     /**
      * Get the set of base characters that are observed in this pileup.  This might characters other than 'a', 'c',
      * 'g', 't', and 'n', such as ambiguity codes or '='.
      * @return
      */
-    public abstract Set<Byte> getBases();
+    public Set<Byte> getBases() {
+        byte[] bases = getBaseBytes();
+        Set<Byte> set = new LinkedHashSet<>(bases.length * 2);
+        for (byte b : bases) {
+            set.add(b);
+        }
+        return Collections.unmodifiableSet(set);
+    }
+
+    // Primitive view of observed bases to avoid Set/Iterator allocation in per-position rendering loops
+    protected byte[] getBaseBytes() {
+        return DEFAULT_BASES;
+    }
 
     public int getStart() {
         return start;
@@ -232,7 +246,7 @@ abstract public class BaseAlignmentCounts implements AlignmentCounts {
 
             if (ref > 0) {
                 if (ref < 96) ref += 32;  // a fast "toLowercase"
-                for (byte c : getBases()) {
+                for (byte c : getBaseBytes()) {
                     if (c < 96) c += 32; // a fast "toLowercase"
                     if (c != ref && c != 'n') {
                         mismatchQualitySum += (qualityWeight ? getQuality(pos, (byte) c) : getCount(pos, (byte) c));

@@ -117,6 +117,27 @@ public class DenseAlignmentCountsTest extends AbstractHeadlessTest {
         assertEquals(1, sparse.getDelCount(110));
     }
 
+    @Test
+    public void testConsensusMismatchAndCachedBases() {
+        SAMFileHeader header = new SAMFileHeader();
+        header.addSequence(new SAMSequenceRecord("chr1", 1000));
+
+        // 0-based positions 100='A', 101='C', 102='R' (rare IUPAC base)
+        SAMAlignment read = createAlignment(header, "r1", 101, "3M", "ACR", false);
+
+        DenseAlignmentCounts dense = new DenseAlignmentCounts(100, 110, null);
+        dense.incCounts(read);
+        assertFalse(dense.isConsensusMismatch(100, (byte) 'A', "chr1", 0.2f));
+        assertTrue(dense.isConsensusMismatch(101, (byte) 'G', "chr1", 0.2f));
+        assertTrue(dense.isConsensusMismatch(102, (byte) 'A', "chr1", 0.2f));
+
+        SparseAlignmentCounts sparse = new SparseAlignmentCounts(100, 110, null);
+        sparse.incCounts(read);
+        assertFalse(sparse.isConsensusMismatch(100, (byte) 'A', "chr1", 0.2f));
+        assertTrue(sparse.isConsensusMismatch(101, (byte) 'G', "chr1", 0.2f));
+        assertSame(BaseAlignmentCounts.DEFAULT_BASES, sparse.getBaseBytes());
+    }
+
     private static SAMAlignment createAlignment(SAMFileHeader header, String name, int start1Based,
                                                 String cigar, String seq, boolean negStrand) {
         SAMRecord record = new SAMRecord(header);

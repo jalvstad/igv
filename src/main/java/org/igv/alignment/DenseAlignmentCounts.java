@@ -12,7 +12,7 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
 
     private static Logger log = LogManager.getLogger(DenseAlignmentCounts.class);
 
-    private final Set<Byte> nucleotides;
+    private byte[] nucleotideBytes = DEFAULT_BASES;
     // Indexed by unsigned byte (b & 0xFF)
     private final int[][] posCounts = new int[256][];
     private final int[][] negCounts = new int[256][];
@@ -38,9 +38,8 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
         super(start, end, bisulfiteContext);
 
         nPts = end - start;
-        nucleotides = new LinkedHashSet<>(List.of((byte) 'A', (byte) 'T', (byte) 'C', (byte) 'G', (byte) 'N'));
 
-        for (byte nt : nucleotides) {
+        for (byte nt : DEFAULT_BASES) {
             int idx = baseIndex(nt);
             posCounts[idx] = new int[nPts];
             negCounts[idx] = new int[nPts];
@@ -61,8 +60,9 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
         return end - start;
     }
 
-    public Set<Byte> getBases() {
-        return nucleotides;
+    @Override
+    protected byte[] getBaseBytes() {
+        return nucleotideBytes;
     }
 
     @Override
@@ -275,7 +275,8 @@ public class DenseAlignmentCounts extends BaseAlignmentCounts {
         if (offset >= 0 && offset < nPts) {
             int idx = baseIndex(b);
             if (posCounts[idx] == null) {
-                nucleotides.add(toUpperCase(b));
+                nucleotideBytes = Arrays.copyOf(nucleotideBytes, nucleotideBytes.length + 1);
+                nucleotideBytes[nucleotideBytes.length - 1] = toUpperCase(b);
                 posCounts[idx] = new int[nPts];
                 negCounts[idx] = new int[nPts];
                 qualities[idx] = new int[nPts];

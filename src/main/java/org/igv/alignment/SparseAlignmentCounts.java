@@ -81,11 +81,6 @@ public class SparseAlignmentCounts extends BaseAlignmentCounts {
         return end;
     }
 
-    @Override
-    public Set<Byte> getBases() {
-        return Set.of((byte) 'A', (byte) 'C', (byte) 'G', (byte) 'T', (byte) 'N');
-    }
-
     public int getNumberOfPoints() {
         return indices == null ? 0 : indices.size();
     }
